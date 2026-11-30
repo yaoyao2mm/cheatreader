@@ -173,7 +173,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readingAnimationTitle => '阅读过渡动画';
 
   @override
-  String get readingAnimationSubtitle => '滑动动效';
+  String get readingAnimationSubtitle => '换行、翻页时使用滑动动画';
+
+  @override
+  String get lightSettingsPanel => '浅色设置面板';
+
+  @override
+  String get readerBackground => '阅读背景';
+
+  @override
+  String get backgroundAutomatic => '自动';
+
+  @override
+  String get backgroundWhite => '白色';
+
+  @override
+  String get backgroundBlack => '黑色';
 
   @override
   String get punctuationLineBreaksTitle => '标点优先换行';

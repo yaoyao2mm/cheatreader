@@ -8,6 +8,8 @@ enum ReaderLanguageMode { system, simplifiedChinese, english }
 
 enum ReaderTextColorMode { adaptive, custom }
 
+enum ReaderBackground { automatic, white, black }
+
 enum ReaderAutoPageGranularity { page, line }
 
 enum ReaderAppDisguisePreset {
@@ -61,6 +63,8 @@ class ReaderSettings {
     required this.hideTaskbarIcon,
     required this.locatorHighlightEnabled,
     required this.readingAnimationEnabled,
+    this.readerBackground = ReaderBackground.automatic,
+    this.lightSettingsPanel = false,
     this.textSelectionEnabled = false,
     required this.preferPunctuationLineBreaks,
     required this.fontScale,
@@ -141,6 +145,11 @@ class ReaderSettings {
   final bool hideTaskbarIcon;
   final bool locatorHighlightEnabled;
   final bool readingAnimationEnabled;
+  final ReaderBackground readerBackground;
+  final bool lightSettingsPanel;
+  bool get usesLightReaderBackground =>
+      readerBackground == ReaderBackground.white ||
+      (readerBackground == ReaderBackground.automatic && windowOpacity < 0.78);
   final bool textSelectionEnabled;
   final bool preferPunctuationLineBreaks;
   final double fontScale;
@@ -173,6 +182,8 @@ class ReaderSettings {
     bool? hideTaskbarIcon,
     bool? locatorHighlightEnabled,
     bool? readingAnimationEnabled,
+    ReaderBackground? readerBackground,
+    bool? lightSettingsPanel,
     bool? textSelectionEnabled,
     bool? preferPunctuationLineBreaks,
     double? fontScale,
@@ -207,6 +218,8 @@ class ReaderSettings {
           locatorHighlightEnabled ?? this.locatorHighlightEnabled,
       readingAnimationEnabled:
           readingAnimationEnabled ?? this.readingAnimationEnabled,
+      readerBackground: readerBackground ?? this.readerBackground,
+      lightSettingsPanel: lightSettingsPanel ?? this.lightSettingsPanel,
       textSelectionEnabled: textSelectionEnabled ?? this.textSelectionEnabled,
       preferPunctuationLineBreaks:
           preferPunctuationLineBreaks ?? this.preferPunctuationLineBreaks,

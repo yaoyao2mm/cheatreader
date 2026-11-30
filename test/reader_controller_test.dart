@@ -602,6 +602,11 @@ void main() {
       );
 
       await controller.initialize();
+      await controller.toggleBossKey();
+      await controller.showFromTray();
+      expect(controller.isBossKeyHidden, isFalse);
+      expect(windowController.restoreFromBossKeyCount, 1);
+      expect(windowController.locateReaderCount, 0);
       await controller.locateReader();
 
       expect(windowController.locateReaderCount, 1);

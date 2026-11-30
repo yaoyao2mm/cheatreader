@@ -413,8 +413,38 @@ abstract class AppLocalizations {
   /// No description provided for @readingAnimationSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Use only a slight slide to soften line changes'**
+  /// **'Slide the text when changing lines or pages'**
   String get readingAnimationSubtitle;
+
+  /// No description provided for @lightSettingsPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Light settings panel'**
+  String get lightSettingsPanel;
+
+  /// No description provided for @readerBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading background'**
+  String get readerBackground;
+
+  /// No description provided for @backgroundAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get backgroundAutomatic;
+
+  /// No description provided for @backgroundWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get backgroundWhite;
+
+  /// No description provided for @backgroundBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get backgroundBlack;
 
   /// No description provided for @punctuationLineBreaksTitle.
   ///

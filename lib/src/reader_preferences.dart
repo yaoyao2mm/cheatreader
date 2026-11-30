@@ -60,6 +60,8 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
   static const _hideTaskbarIconKey = 'reader.hideTaskbarIcon';
   static const _locatorHighlightEnabledKey = 'reader.locatorHighlightEnabled';
   static const _readingAnimationEnabledKey = 'reader.readingAnimationEnabled';
+  static const _readerBackgroundKey = 'reader.background';
+  static const _lightPanelKey = 'reader.lightSettingsPanel';
   static const _preferPunctuationLineBreaksKey =
       'reader.preferPunctuationLineBreaks';
   static const _fontScaleKey = 'reader.fontScale';
@@ -98,6 +100,12 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
   Future<ReaderPreferencesSnapshot> loadSnapshot() async {
     return ReaderPreferencesSnapshot(
       settings: ReaderSettings(
+        readerBackground: _enumByName(
+          ReaderBackground.values,
+          _preferences.getString(_readerBackgroundKey),
+          ReaderBackground.automatic,
+        ),
+        lightSettingsPanel: _preferences.getBool(_lightPanelKey) ?? false,
         textSelectionEnabled:
             _preferences.getBool(_textSelectionEnabledKey) ?? false,
         oneLineMode:
@@ -236,6 +244,11 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
       settings.textSelectionEnabled,
     );
     await _preferences.setBool(_alwaysOnTopKey, settings.alwaysOnTop);
+    await _preferences.setString(
+      _readerBackgroundKey,
+      settings.readerBackground.name,
+    );
+    await _preferences.setBool(_lightPanelKey, settings.lightSettingsPanel);
     await _preferences.setBool(_hideTaskbarIconKey, settings.hideTaskbarIcon);
     await _preferences.setBool(
       _locatorHighlightEnabledKey,

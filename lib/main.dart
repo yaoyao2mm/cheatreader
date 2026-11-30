@@ -83,6 +83,8 @@ bool _settingsMatch(ReaderSettings a, ReaderSettings b) {
       a.hideTaskbarIcon == b.hideTaskbarIcon &&
       a.locatorHighlightEnabled == b.locatorHighlightEnabled &&
       a.readingAnimationEnabled == b.readingAnimationEnabled &&
+      a.readerBackground == b.readerBackground &&
+      a.lightSettingsPanel == b.lightSettingsPanel &&
       a.preferPunctuationLineBreaks == b.preferPunctuationLineBreaks &&
       a.fontScale == b.fontScale &&
       a.lineSpacing == b.lineSpacing &&

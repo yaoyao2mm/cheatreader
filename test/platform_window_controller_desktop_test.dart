@@ -111,6 +111,22 @@ void main() {
     );
   });
 
+  test('macOS full-screen Space visibility follows always-on-top', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    final controller = DesktopPlatformWindowController();
+    for (final enabled in [true, false]) {
+      await controller.syncPresentation(
+        ReaderSettings.defaults.copyWith(alwaysOnTop: enabled),
+      );
+      expect(
+        calls
+            .lastWhere((c) => c.method == 'setVisibleOnAllWorkspaces')
+            .arguments,
+        {'visible': enabled, 'visibleOnFullScreen': enabled},
+      );
+    }
+  });
+
   test(
     'restoring boss key returns taskbar visibility to the saved setting',
     () async {

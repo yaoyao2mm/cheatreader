@@ -293,7 +293,7 @@ class DesktopPlatformWindowController implements PlatformWindowController {
     }
 
     _bossKeyHidden = true;
-    await windowManager.setAlwaysOnTop(false);
+    await _applyFloating(false);
     await windowManager.setSkipTaskbar(true);
     await windowManager.setIgnoreMouseEvents(true);
     await windowManager.hide();
@@ -386,7 +386,7 @@ class DesktopPlatformWindowController implements PlatformWindowController {
     }
     await windowManager.setTitle(settings.effectiveAppDisplayName);
     await _syncWindowIcon(settings);
-    await windowManager.setAlwaysOnTop(settings.alwaysOnTop);
+    await _applyFloating(settings.alwaysOnTop);
     await windowManager.setSkipTaskbar(settings.hideTaskbarIcon);
     await windowManager.setOpacity(1.0);
 
@@ -427,7 +427,7 @@ class DesktopPlatformWindowController implements PlatformWindowController {
     }
     await windowManager.setTitle(settings.effectiveAppDisplayName);
     await _syncWindowIcon(settings);
-    await windowManager.setAlwaysOnTop(settings.alwaysOnTop);
+    await _applyFloating(settings.alwaysOnTop);
     await windowManager.setSkipTaskbar(settings.hideTaskbarIcon);
     await windowManager.setOpacity(1.0);
     final currentSize = restoreSize ?? await windowManager.getSize();
@@ -448,6 +448,16 @@ class DesktopPlatformWindowController implements PlatformWindowController {
       size: targetSize,
       animate: true,
     );
+  }
+
+  Future<void> _applyFloating(bool enabled) async {
+    await windowManager.setAlwaysOnTop(enabled);
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      await windowManager.setVisibleOnAllWorkspaces(
+        enabled,
+        visibleOnFullScreen: enabled,
+      );
+    }
   }
 
   Size _targetReaderSize({

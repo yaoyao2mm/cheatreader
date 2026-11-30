@@ -234,6 +234,24 @@ void main() {
       final text = tester.widget<Text>(find.text('自动配色测试'));
       expect(text.style?.color, const Color(0xFF111111));
       expect(text.style?.shadows, isEmpty);
+      controller.setReaderBackground(ReaderBackground.black);
+      controller.setLightSettingsPanel(true);
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.text('自动配色测试'))).brightness,
+        Brightness.light,
+      );
+      expect(
+        tester.widget<Text>(find.text('自动配色测试')).style?.color,
+        const Color(ReaderSettings.defaultCustomTextColorValue),
+      );
+      controller.setReaderBackground(ReaderBackground.white);
+      controller.setWindowOpacity(1);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.text('自动配色测试')).style?.color,
+        const Color(0xFF111111),
+      );
     },
   );
 

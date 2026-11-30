@@ -271,6 +271,12 @@ class ReaderController extends ChangeNotifier {
     _updateSettings(_settings.copyWith(locatorHighlightEnabled: value));
   }
 
+  void setReaderBackground(ReaderBackground value) =>
+      _updateSettings(_settings.copyWith(readerBackground: value));
+
+  void setLightSettingsPanel(bool value) =>
+      _updateSettings(_settings.copyWith(lightSettingsPanel: value));
+
   void setReadingAnimationEnabled(bool value) {
     _updateSettings(_settings.copyWith(readingAnimationEnabled: value));
   }
@@ -464,6 +470,14 @@ class ReaderController extends ChangeNotifier {
     }
   }
 
+  Future<void> showFromTray() async {
+    if (_bossKeyHidden) {
+      await toggleBossKey();
+    } else {
+      await _windowController.bringToForegroundFromSystemActivation();
+    }
+  }
+
   Future<void> locateReader() async {
     if (!_windowController.supportsFloatingControls) {
       return;
@@ -586,6 +600,8 @@ class ReaderController extends ChangeNotifier {
         _settings.hideTaskbarIcon == value.hideTaskbarIcon &&
         _settings.locatorHighlightEnabled == value.locatorHighlightEnabled &&
         _settings.readingAnimationEnabled == value.readingAnimationEnabled &&
+        _settings.readerBackground == value.readerBackground &&
+        _settings.lightSettingsPanel == value.lightSettingsPanel &&
         _settings.textSelectionEnabled == value.textSelectionEnabled &&
         _settings.preferPunctuationLineBreaks ==
             value.preferPunctuationLineBreaks &&
@@ -631,7 +647,7 @@ class ReaderController extends ChangeNotifier {
       return ReaderSettings.defaults.customTextColorValue;
     }
 
-    return settings.windowOpacity < 0.78
+    return settings.usesLightReaderBackground
         ? 0xFF111111
         : ReaderSettings.defaults.customTextColorValue;
   }

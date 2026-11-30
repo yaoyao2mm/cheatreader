@@ -101,13 +101,16 @@ _resolveReaderPresentation(ReaderSettings settings) {
     );
   }
 
-  final useLightReaderBackground = settings.windowOpacity < 0.78;
+  final useLightReaderBackground = settings.usesLightReaderBackground;
   final automaticTextColor = _applyTextBrightness(
     useLightReaderBackground ? _readerDarkTextColor : _readerLightTextColor,
     settings.textBrightnessFactor,
   );
   final readerBackgroundColor = useLightReaderBackground
-      ? const Color(0xFFF2F0E8).withValues(alpha: settings.windowOpacity)
+      ? (settings.readerBackground == ReaderBackground.white
+                ? Colors.white
+                : const Color(0xFFF2F0E8))
+            .withValues(alpha: settings.windowOpacity)
       : Colors.black.withValues(alpha: settings.windowOpacity);
   final dragIndicatorColor = useLightReaderBackground
       ? Colors.black.withValues(alpha: 0.55)
@@ -156,12 +159,13 @@ class CheatReaderApp extends StatelessWidget {
           ],
           supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(
-            brightness: Brightness.dark,
             scaffoldBackgroundColor: Colors.transparent,
             canvasColor: Colors.transparent,
             colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xFF7F8A99),
-              brightness: Brightness.dark,
+              brightness: controller.settings.lightSettingsPanel
+                  ? Brightness.light
+                  : Brightness.dark,
             ),
             useMaterial3: true,
           ),
@@ -744,7 +748,7 @@ class _ReaderSurfaceState extends State<ReaderSurface>
 
   @override
   void onTrayIconMouseDown() {
-    unawaited(widget.controller.locateReader());
+    unawaited(widget.controller.showFromTray());
   }
 
   @override
@@ -759,7 +763,7 @@ class _ReaderSurfaceState extends State<ReaderSurface>
   void onTrayMenuItemClick(tray.MenuItem menuItem) {
     switch (menuItem.key) {
       case 'show_window':
-        unawaited(widget.controller.locateReader());
+        unawaited(widget.controller.showFromTray());
         return;
       case 'exit_app':
         _handleExit();
@@ -1782,7 +1786,12 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
       _SectionTitle(title: l10n.sectionSimpleBookshelf),
       const SizedBox(height: 8),
       if (controller.bookshelf.isEmpty)
-        Text(l10n.bookshelfEmpty, style: TextStyle(color: Colors.white60))
+        Text(
+          l10n.bookshelfEmpty,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        )
       else
         ...controller.bookshelf.map(
           (book) => _BookshelfTile(
@@ -1798,9 +1807,11 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
       const SizedBox(height: 8),
       DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFF22262C),
+          color: Theme.of(context).colorScheme.surfaceContainer,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0x22FFFFFF)),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -1810,7 +1821,7 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
               Text(
                 l10n.currentProgressSummary(controller.currentProgressPercent),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1820,9 +1831,9 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
                   controller.currentLineNumber,
                   controller.totalLineCount,
                 ),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
               _ReadingProgressBar(progress: controller.currentProgressPercent),
@@ -1903,6 +1914,12 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
       ),
       const SizedBox(height: 20),
       _SectionTitle(title: l10n.sectionReadingSettings),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(l10n.lightSettingsPanel),
+        value: settings.lightSettingsPanel,
+        onChanged: controller.setLightSettingsPanel,
+      ),
       const SizedBox(height: 8),
       Text(l10n.modeToggleMethod),
       const SizedBox(height: 8),
@@ -1936,9 +1953,9 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
               : l10n.modeMultiLine,
           _modeToggleTriggerLabel(l10n, controller.settings.modeToggleTrigger),
         ),
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: Colors.white70),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -1976,9 +1993,9 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
       const SizedBox(height: 8),
       Text(
         l10n.appDisguiseTitle,
-        style: Theme.of(
-          context,
-        ).textTheme.titleSmall?.copyWith(color: Colors.white),
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
       ),
       const SizedBox(height: 8),
       DropdownButtonFormField<ReaderAppDisguisePreset>(
@@ -1987,21 +2004,25 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
           labelText: l10n.appDisguisePresetLabel,
           isDense: true,
           filled: true,
-          fillColor: const Color(0xFF17191F),
+          fillColor: Theme.of(context).colorScheme.surface,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
+            borderSide: BorderSide(
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.05),
+            ),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Color(0xFF7F8A99)),
           ),
         ),
-        dropdownColor: const Color(0xFF22262C),
+        dropdownColor: Theme.of(context).colorScheme.surfaceContainer,
         items: [
           for (final preset in ReaderAppDisguisePreset.values)
             DropdownMenuItem(
@@ -2037,14 +2058,18 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
           counterText: '',
           isDense: true,
           filled: true,
-          fillColor: const Color(0xFF17191F),
+          fillColor: Theme.of(context).colorScheme.surface,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
+            borderSide: BorderSide(
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.05),
+            ),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
@@ -2060,6 +2085,26 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
         title: Text(l10n.transparentModeTitle),
         subtitle: Text(l10n.transparentModeSubtitle),
       ),
+      if (!settings.transparentModeEnabled)
+        DropdownButtonFormField<ReaderBackground>(
+          initialValue: settings.readerBackground,
+          decoration: InputDecoration(labelText: l10n.readerBackground),
+          dropdownColor: Theme.of(context).colorScheme.surface,
+          items: [
+            for (final bg in ReaderBackground.values)
+              DropdownMenuItem(
+                value: bg,
+                child: Text(switch (bg) {
+                  ReaderBackground.automatic => l10n.backgroundAutomatic,
+                  ReaderBackground.white => l10n.backgroundWhite,
+                  ReaderBackground.black => l10n.backgroundBlack,
+                }),
+              ),
+          ],
+          onChanged: (bg) {
+            if (bg != null) controller.setReaderBackground(bg);
+          },
+        ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         value: controller.settings.transparentTextShadowEnabled,
@@ -2223,9 +2268,9 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
       const SizedBox(height: 8),
       Text(
         _textColorModeHint(l10n, settings),
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: Colors.white70),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
       const SizedBox(height: 12),
       _TextColorPreviewCard(
@@ -2383,7 +2428,7 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
       _SectionTitle(title: l10n.sectionAboutApp),
       const SizedBox(height: 8),
       Card(
-        color: const Color(0xFF22262C),
+        color: Theme.of(context).colorScheme.surfaceContainer,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -2391,30 +2436,30 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
             children: [
               Text(
                 l10n.appVersionLabel,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(color: Colors.white70),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 6),
               SelectableText(
                 _resolvedAppVersion(l10n),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(color: Colors.white),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
               const SizedBox(height: 16),
               Text(
                 l10n.reportBugTitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(color: Colors.white),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 l10n.reportBugSubtitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -2539,7 +2584,7 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
 
         return Dialog(
           insetPadding: const EdgeInsets.all(32),
-          backgroundColor: const Color(0xFF1B1D21),
+          backgroundColor: Theme.of(context).colorScheme.surface,
           child: SizedBox(
             width: panelWidth,
             height: panelHeight,
@@ -2561,13 +2606,19 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
                               child: Text(
                                 controlPanelTitle,
                                 style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(color: Colors.white),
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
+                                    ),
                               ),
                             ),
                             IconButton(
                               onPressed: () => Navigator.of(context).pop(),
                               icon: const Icon(Icons.close),
-                              color: Colors.white70,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                               iconSize: 20,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
@@ -2583,7 +2634,11 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
                               ? l10n.panelCurrentBookFallback
                               : widget.controller.currentDisplayName,
                           style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: Colors.white70),
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                         ),
                         const SizedBox(height: 16),
                         FilledButton.icon(
@@ -2619,13 +2674,19 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
                             child: Text(
                               controlPanelTitle,
                               style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(color: Colors.white),
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
+                                  ),
                             ),
                           ),
                           IconButton(
                             onPressed: () => Navigator.of(context).pop(),
                             icon: const Icon(Icons.close),
-                            color: Colors.white70,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                             iconSize: 20,
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
@@ -2640,9 +2701,9 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
                         widget.controller.currentDisplayName.isEmpty
                             ? l10n.panelCurrentBookFallback
                             : widget.controller.currentDisplayName,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       FilledButton.icon(
@@ -2651,7 +2712,7 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
                         label: Text(l10n.importEbook),
                       ),
                       const SizedBox(height: 16),
-                      const Divider(height: 1, color: Color(0x33FFFFFF)),
+                      const Divider(height: 1),
                       const SizedBox(height: 16),
                       Expanded(
                         child: Scrollbar(
@@ -2665,7 +2726,7 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Divider(height: 1, color: Color(0x33FFFFFF)),
+                      const Divider(height: 1),
                       const SizedBox(height: 16),
                       SizedBox(
                         width: double.infinity,
@@ -2696,9 +2757,9 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: Theme.of(
-        context,
-      ).textTheme.titleMedium?.copyWith(color: Colors.white),
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
     );
   }
 }
@@ -2730,7 +2791,9 @@ class _BookshelfTile extends StatelessWidget {
     }
 
     return Card(
-      color: isCurrent ? const Color(0xFF2B3038) : const Color(0xFF22262C),
+      color: isCurrent
+          ? Theme.of(context).colorScheme.surfaceContainerHighest
+          : Theme.of(context).colorScheme.surfaceContainer,
       child: ListTile(
         onTap: onOpen,
         title: Text(
@@ -2810,23 +2873,27 @@ class _JumpInputRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF1D2026),
+        color: Theme.of(context).colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0x18FFFFFF)),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(icon, size: 18, color: Colors.white54),
+            Icon(
+              icon,
+              size: 18,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             const SizedBox(width: 8),
             SizedBox(
               width: 72,
               child: Text(
                 label,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -2843,7 +2910,7 @@ class _JumpInputRow extends StatelessWidget {
                   hintText: hintText,
                   isDense: true,
                   filled: true,
-                  fillColor: const Color(0xFF17191F),
+                  fillColor: Theme.of(context).colorScheme.surface,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
@@ -2855,7 +2922,9 @@ class _JumpInputRow extends StatelessWidget {
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.05),
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
@@ -2868,8 +2937,10 @@ class _JumpInputRow extends StatelessWidget {
             const SizedBox(width: 12),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF2A2E36),
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
                 minimumSize: const Size(64, 44),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 shape: RoundedRectangleBorder(
@@ -2914,23 +2985,29 @@ class _SearchInputRow extends StatelessWidget {
         final compact = constraints.maxWidth < 360;
         return DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xFF1D2026),
+            color: Theme.of(context).colorScheme.surfaceContainer,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0x18FFFFFF)),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Icon(icon, size: 18, color: Colors.white54),
+                Icon(
+                  icon,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 8),
                 SizedBox(
                   width: compact ? 48 : 72,
                   child: Text(
                     label,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -2945,7 +3022,7 @@ class _SearchInputRow extends StatelessWidget {
                       hintText: hintText,
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xFF17191F),
+                      fillColor: Theme.of(context).colorScheme.surface,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 12,
@@ -2957,7 +3034,9 @@ class _SearchInputRow extends StatelessWidget {
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.05),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.05),
                         ),
                       ),
                       focusedBorder: OutlineInputBorder(
@@ -2976,11 +3055,15 @@ class _SearchInputRow extends StatelessWidget {
                     message: previousLabel,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onSurface,
                         minimumSize: const Size(44, 44),
                         padding: EdgeInsets.zero,
                         side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.10),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.10),
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -2995,8 +3078,12 @@ class _SearchInputRow extends StatelessWidget {
                     message: nextLabel,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF2A2E36),
-                        foregroundColor: Colors.white,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onSurface,
                         minimumSize: const Size(44, 44),
                         padding: EdgeInsets.zero,
                         shape: RoundedRectangleBorder(
@@ -3010,11 +3097,13 @@ class _SearchInputRow extends StatelessWidget {
                 ] else ...[
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
                       minimumSize: const Size(64, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.10),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.10),
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -3026,8 +3115,10 @@ class _SearchInputRow extends StatelessWidget {
                   const SizedBox(width: 8),
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF2A2E36),
-                      foregroundColor: Colors.white,
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
                       minimumSize: const Size(64, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       shape: RoundedRectangleBorder(
@@ -3063,7 +3154,11 @@ class _ReadingProgressBar extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(color: Colors.white.withValues(alpha: 0.08)),
+            ColoredBox(
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.08),
+            ),
             Align(
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
@@ -3095,28 +3190,36 @@ class _ReadingPositionStatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF1D2026),
+        color: Theme.of(context).colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(
+          color: Theme.of(
+            context,
+          ).colorScheme.onSurface.withValues(alpha: 0.06),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 16, color: Colors.white54),
+            Icon(
+              icon,
+              size: 16,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             const SizedBox(height: 8),
             Text(
               label,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: Colors.white60),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               value,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -3154,9 +3257,9 @@ class _TextColorPreviewCard extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF22262C),
+        color: Theme.of(context).colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x22FFFFFF)),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -3168,11 +3271,15 @@ class _TextColorPreviewCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: textTheme.labelMedium?.copyWith(color: Colors.white70),
+                  style: textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 Text(
                   hexValue,
-                  style: textTheme.labelMedium?.copyWith(color: Colors.white70),
+                  style: textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -3239,7 +3346,9 @@ class _TextColorPresetButton extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
-            color: isSelected ? Colors.white : const Color(0x33FFFFFF),
+            color: isSelected
+                ? Theme.of(context).colorScheme.onSurface
+                : Theme.of(context).colorScheme.outlineVariant,
             width: isSelected ? 2.4 : 1.2,
           ),
           boxShadow: [
@@ -3321,12 +3430,12 @@ class _ShortcutRecorderState extends State<_ShortcutRecorder> {
       onKeyEvent: _handleKeyEvent,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFF22262C),
+          color: Theme.of(context).colorScheme.surfaceContainer,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: _isRecording
                 ? Theme.of(context).colorScheme.primary
-                : const Color(0x22FFFFFF),
+                : Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         child: Padding(
@@ -3336,7 +3445,9 @@ class _ShortcutRecorderState extends State<_ShortcutRecorder> {
               Expanded(
                 child: Text(
                   widget.label,
-                  style: textTheme.bodyMedium?.copyWith(color: Colors.white),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -3344,12 +3455,12 @@ class _ShortcutRecorderState extends State<_ShortcutRecorder> {
                 message: widget.label,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: const Color(0xFF1B1D21),
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                    backgroundColor: Theme.of(context).colorScheme.surface,
                     side: BorderSide(
                       color: _isRecording
                           ? Theme.of(context).colorScheme.primary
-                          : const Color(0x22FFFFFF),
+                          : Theme.of(context).colorScheme.outlineVariant,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),
@@ -3365,12 +3476,12 @@ class _ShortcutRecorderState extends State<_ShortcutRecorder> {
                         ? Icons.keyboard_command_key
                         : Icons.keyboard_outlined,
                     size: 18,
-                    color: Colors.white70,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   label: Text(
                     _isRecording ? '...' : widget.keyLabelBuilder(widget.value),
                     style: textTheme.labelLarge?.copyWith(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurface,
                       letterSpacing: 0.2,
                     ),
                     overflow: TextOverflow.ellipsis,

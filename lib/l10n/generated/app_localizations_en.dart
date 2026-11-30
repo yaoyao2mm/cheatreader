@@ -184,7 +184,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readingAnimationSubtitle =>
-      'Use only a slight slide to soften line changes';
+      'Slide the text when changing lines or pages';
+
+  @override
+  String get lightSettingsPanel => 'Light settings panel';
+
+  @override
+  String get readerBackground => 'Reading background';
+
+  @override
+  String get backgroundAutomatic => 'Automatic';
+
+  @override
+  String get backgroundWhite => 'White';
+
+  @override
+  String get backgroundBlack => 'Black';
 
   @override
   String get punctuationLineBreaksTitle => 'Prefer punctuation line breaks';

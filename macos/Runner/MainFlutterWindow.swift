@@ -1,12 +1,15 @@
 import Cocoa
 import FlutterMacOS
 
-class MainFlutterWindow: NSWindow {
+class MainFlutterWindow: NSPanel {
+  override var canBecomeKey: Bool { true }
+  override var canBecomeMain: Bool { true }
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
 
     isOpaque = false
+    hidesOnDeactivate = false
     backgroundColor = .clear
     hasShadow = false
     titlebarAppearsTransparent = true
