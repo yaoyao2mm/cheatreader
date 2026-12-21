@@ -2023,53 +2023,56 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
                           line.length,
                           (match?.end ?? start) + 100,
                         );
-                        return ListTile(
-                          key: ValueKey('search-result-$index'),
-                          contentPadding: EdgeInsets.zero,
-                          subtitle: Text(l10n.searchResultLine(index + 1)),
-                          title: Text.rich(
-                            TextSpan(
-                              children: [
-                                if (start > 0) const TextSpan(text: '…'),
-                                TextSpan(
-                                  text: line.substring(
-                                    start,
-                                    match?.start ?? start,
-                                  ),
-                                ),
-                                if (match != null)
+                        return Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            key: ValueKey('search-result-$index'),
+                            contentPadding: EdgeInsets.zero,
+                            subtitle: Text(l10n.searchResultLine(index + 1)),
+                            title: Text.rich(
+                              TextSpan(
+                                children: [
+                                  if (start > 0) const TextSpan(text: '…'),
                                   TextSpan(
                                     text: line.substring(
-                                      match.start,
-                                      match.end,
-                                    ),
-                                    style: TextStyle(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onPrimaryContainer,
-                                      backgroundColor: Theme.of(
-                                        context,
-                                      ).colorScheme.primaryContainer,
-                                      fontWeight: FontWeight.w600,
+                                      start,
+                                      match?.start ?? start,
                                     ),
                                   ),
-                                TextSpan(
-                                  text: line.substring(
-                                    match?.end ?? start,
-                                    end,
+                                  if (match != null)
+                                    TextSpan(
+                                      text: line.substring(
+                                        match.start,
+                                        match.end,
+                                      ),
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onPrimaryContainer,
+                                        backgroundColor: Theme.of(
+                                          context,
+                                        ).colorScheme.primaryContainer,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  TextSpan(
+                                    text: line.substring(
+                                      match?.end ?? start,
+                                      end,
+                                    ),
                                   ),
-                                ),
-                                if (end < line.length)
-                                  const TextSpan(text: '…'),
-                              ],
+                                  if (end < line.length)
+                                    const TextSpan(text: '…'),
+                                ],
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            onTap: () {
+                              controller.jumpToLineNumber(index + 1);
+                              Navigator.of(context).pop();
+                            },
                           ),
-                          onTap: () {
-                            controller.jumpToLineNumber(index + 1);
-                            Navigator.of(context).pop();
-                          },
                         );
                       }),
                     ],
