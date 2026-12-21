@@ -14,6 +14,7 @@ abstract class BossKeyHotkeyRegistrar {
 }
 
 bool isSystemWideBossKeyEligible(ReaderShortcutKey key) {
+  if (key.isDisabled) return false;
   if (key.control || key.alt || key.shift || key.meta) {
     return true;
   }

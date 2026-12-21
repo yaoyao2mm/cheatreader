@@ -48,6 +48,32 @@ void main() {
     }
   });
 
+  test('keeps English words whole independently of punctuation preference', () {
+    const text =
+        "First proportional fonts shouldn't split ordinary words across lines.";
+    for (final punctuation in [true, false]) {
+      // Flutter tests use Ahem, where "proportional" needs 192 pixels at 16px.
+      for (final width in [224.0, 240.0, 300.0]) {
+        final segments = wrap(text, punctuation: punctuation, width: width);
+        expect(segments.join(), text);
+        var offset = 0;
+        for (final segment in segments.take(segments.length - 1)) {
+          offset += segment.length;
+          expect(
+            RegExp(r"[A-Za-z']").hasMatch(text[offset - 1]) &&
+                RegExp(r"[A-Za-z']").hasMatch(text[offset]),
+            isFalse,
+            reason: '$width / $punctuation: $segments',
+          );
+        }
+      }
+    }
+  });
+
+  test('splits a word wider than the column and preserves all characters', () {
+    expect(wrap('proportional', width: 64), ['prop', 'orti', 'onal']);
+  });
+
   test('closing punctuation never starts a wrapped line', () {
     const noLineStart = '」』”）》〉】〕］｝，。！？：；、…)]}.,!?:;';
     final texts = [

@@ -577,4 +577,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get textSelectionSubtitle =>
       'Select and copy text for translation. Turn off to drag the window from the text.';
+
+  @override
+  String get storageFailure =>
+      'Reading data could not be saved or restored. Check the application data folder permissions and security software settings.';
+
+  @override
+  String get shortcutDisabled => 'Disabled';
+
+  @override
+  String get shortcutDisable => 'Disable shortcut';
+
+  @override
+  String get shortcutReset => 'Restore default shortcut';
+
+  @override
+  String get fontColorHexLabel => 'Text color (hex)';
+
+  @override
+  String get fontColorHexApply => 'Apply text color';
+
+  @override
+  String get fontColorHexInvalid => 'Enter a six-digit color such as #336699';
+
+  @override
+  String get searchPreviewTitle => 'Matching lines (up to 20)';
+
+  @override
+  String searchResultLine(int number) {
+    return 'Line $number';
+  }
 }

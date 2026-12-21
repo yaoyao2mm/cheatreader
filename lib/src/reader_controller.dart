@@ -40,6 +40,26 @@ class ReaderController extends ChangeNotifier {
   final ReaderLibraryStorage _libraryStorage;
   final String _fallbackContent;
   Future<void> _bookshelfWriteQueue = Future<void>.value();
+  Future<void> _settingsWriteQueue = Future<void>.value();
+  bool _settingsSaveFailed = false;
+  bool _progressSaveFailed = false;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  bool get hasStorageFailure =>
+      _preferencesStore.hasStorageFailure ||
+      _settingsSaveFailed ||
+      _progressSaveFailed;
+
+  Future<void> flushPendingWrites() async {
+    await _settingsWriteQueue;
+    await _bookshelfWriteQueue;
+  }
 
   ReaderSettings _settings = ReaderSettings.defaults;
   List<ReaderBookRecord> _bookshelf = const [];
@@ -100,11 +120,15 @@ class ReaderController extends ChangeNotifier {
 
   String get visibleText => visibleLines.join('\n');
 
-  Future<void> initialize() async {
-    final snapshot = await _preferencesStore.loadSnapshot();
-    _settings = snapshot.settings;
-    _bookshelf = _sortBookshelf(snapshot.bookshelf);
-    await _windowController.syncPresentation(_settings);
+  Future<void> initialize({ReaderPreferencesSnapshot? snapshot}) async {
+    final initial = snapshot ?? await _preferencesStore.loadSnapshot();
+    _settings = initial.settings;
+    _bookshelf = _sortBookshelf(initial.bookshelf);
+    try {
+      await _windowController.syncPresentation(_settings);
+    } catch (_) {
+      // Restore the reading state even when a window plugin is unavailable.
+    }
 
     if (_bookshelf.isNotEmpty) {
       final didRestore = await _restoreMostRecentBook();
@@ -218,6 +242,20 @@ class ReaderController extends ChangeNotifier {
     }
 
     return null;
+  }
+
+  List<int> searchMatchingLines(String query, {int limit = 20}) {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty || limit <= 0) return const [];
+    final matches = <int>[];
+    for (
+      var index = 0;
+      index < _lines.length && matches.length < limit;
+      index++
+    ) {
+      if (_lineContainsQuery(index, normalized)) matches.add(index);
+    }
+    return matches;
   }
 
   void toggleOneLineMode() {
@@ -555,11 +593,15 @@ class ReaderController extends ChangeNotifier {
   Future<void> removeBookshelfEntry(String path) async {
     final record = _findBookRecord(path);
     final removingCurrentBook = _currentBookPath == path;
+    try {
+      await _queueBookshelfWrite(() => _preferencesStore.removeBook(path));
+    } catch (_) {
+      return;
+    }
     _bookshelf = _bookshelf
         .where((book) => book.path != path)
         .toList(growable: false);
     _staleBookPaths.remove(path);
-    await _queueBookshelfWrite(() => _preferencesStore.removeBook(path));
     if (record?.storedFilePath case final storedFilePath?) {
       await _libraryStorage.deleteStoredFile(storedFilePath);
     }
@@ -638,8 +680,26 @@ class ReaderController extends ChangeNotifier {
   }
 
   Future<void> _persistSettings() async {
-    await _preferencesStore.saveSettings(_settings);
-    await _windowController.syncPresentation(_settings);
+    final settings = _settings;
+    final operation = _settingsWriteQueue.then((_) async {
+      final previouslyFailed = hasStorageFailure;
+      try {
+        await _preferencesStore.saveSettings(settings);
+        _settingsSaveFailed = false;
+      } catch (_) {
+        _settingsSaveFailed = true;
+      }
+      try {
+        await _windowController.syncPresentation(settings);
+      } catch (_) {
+        // A presentation failure must not prevent subsequent settings writes.
+      }
+      if (!_disposed && previouslyFailed != hasStorageFailure) {
+        notifyListeners();
+      }
+    });
+    _settingsWriteQueue = operation;
+    await operation;
   }
 
   int _adaptiveTextColorValueFor(ReaderSettings settings) {
@@ -727,13 +787,30 @@ class ReaderController extends ChangeNotifier {
       ),
     );
     final updatedRecord = currentBook!;
-    await _queueBookshelfWrite(
-      () => _preferencesStore.saveBook(updatedRecord, onlyIfPresent: true),
-    );
+    try {
+      await _queueBookshelfWrite(
+        () => _preferencesStore.saveBook(updatedRecord, onlyIfPresent: true),
+      );
+    } catch (_) {
+      // Keep reading when the current position cannot be saved.
+    }
   }
 
   Future<void> _queueBookshelfWrite(Future<void> Function() write) async {
-    final operation = _bookshelfWriteQueue.then((_) => write());
+    final operation = _bookshelfWriteQueue.then((_) async {
+      final previouslyFailed = hasStorageFailure;
+      try {
+        await write();
+        _progressSaveFailed = false;
+      } catch (_) {
+        _progressSaveFailed = true;
+        rethrow;
+      } finally {
+        if (!_disposed && previouslyFailed != hasStorageFailure) {
+          notifyListeners();
+        }
+      }
+    });
     _bookshelfWriteQueue = operation.catchError((_) {});
     await operation;
   }
@@ -790,7 +867,13 @@ class ReaderController extends ChangeNotifier {
               storedFilePath: storedFile.path,
               fileBookmark: bookmark,
             );
-    await _queueBookshelfWrite(() => _preferencesStore.saveBook(updatedRecord));
+    try {
+      await _queueBookshelfWrite(
+        () => _preferencesStore.saveBook(updatedRecord),
+      );
+    } catch (_) {
+      if (existingRecord == null) rethrow;
+    }
     _staleBookPaths.remove(storedBookPath);
     _lines = nextLines;
     _currentBookPath = storedBookPath;

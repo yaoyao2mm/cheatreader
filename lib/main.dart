@@ -8,6 +8,7 @@ import 'src/reader_controller.dart';
 import 'src/reader_custom_font.dart';
 import 'src/reader_file_bookmark_service.dart';
 import 'src/reader_import_service.dart';
+import 'src/reader_json_storage.dart';
 import 'src/reader_launch_options.dart';
 import 'src/reader_library_storage.dart';
 import 'src/reader_localization.dart';
@@ -28,8 +29,13 @@ Future<void> main(List<String> args) async {
   if (snapshot.settings.customFontPath case final customFontPath?) {
     await ensureReaderCustomFontLoaded(customFontPath);
   }
-  if (!_settingsMatch(storedSnapshot.settings, snapshot.settings)) {
-    await preferencesStore.saveSettings(snapshot.settings);
+  if (!preferencesStore.hasStorageFailure &&
+      !_settingsMatch(storedSnapshot.settings, snapshot.settings)) {
+    try {
+      await preferencesStore.saveSettings(snapshot.settings);
+    } catch (_) {
+      // Launch options still apply to the current session.
+    }
   }
   final launchLocalizations = stringsForSettings(snapshot.settings);
   final windowController = createPlatformWindowController();
@@ -51,7 +57,7 @@ Future<void> main(List<String> args) async {
     libraryStorage: libraryStorage,
   );
   try {
-    await controller.initialize();
+    await controller.initialize(snapshot: snapshot);
   } catch (_) {
     // Preserve startup on platforms where a desktop plugin may fail.
   }
@@ -64,12 +70,23 @@ Future<void> main(List<String> args) async {
 Future<ReaderPreferencesStore> _createPreferencesStore() async {
   try {
     return await SharedPreferencesReaderPreferencesStore.create(
+      settingsStorage: ReaderJsonStorage<Map<String, dynamic>>(
+        resolveDirectory: PlatformReaderLibraryStorage().resolveBaseDirectory,
+        fileName: 'settings.json',
+        decode: (value) {
+          if (value is! Map<String, dynamic>) {
+            throw const FormatException('Invalid reader settings');
+          }
+          return value;
+        },
+        encode: (value) => value,
+      ),
       bookshelfStorage: ReaderBookshelfStorage(
         PlatformReaderLibraryStorage().resolveBaseDirectory,
       ),
     );
   } catch (_) {
-    return MemoryReaderPreferencesStore();
+    return MemoryReaderPreferencesStore(hasStorageFailure: true);
   }
 }
 

@@ -226,6 +226,7 @@ class _ReaderSurfaceState extends State<ReaderSurface>
   Future<void>? _bossKeyRegistrationTask;
   Timer? _bossKeyTriggerDebounceTimer;
   Future<void> _pointerScrollTask = Future<void>.value();
+  bool _storageFailureShown = false;
   final _textWrapper = ReaderTextWrapper();
   bool _disposed = false;
   DateTime? _lastForegroundRecoveryAt;
@@ -248,6 +249,9 @@ class _ReaderSurfaceState extends State<ReaderSurface>
         widget.bossKeyHotkeyRegistrar ?? DesktopBossKeyHotkeyRegistrar();
     widget.controller.addListener(_handleControllerChanged);
     _requestSystemBossKeyRegistration();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showStorageFailureIfNeeded();
+    });
     if (widget.windowController.supportsFloatingControls) {
       windowManager.addListener(this);
       _windowListenerRegistered = true;
@@ -260,6 +264,15 @@ class _ReaderSurfaceState extends State<ReaderSurface>
 
   void _handleControllerChanged() {
     _requestSystemBossKeyRegistration();
+    _showStorageFailureIfNeeded();
+  }
+
+  void _showStorageFailureIfNeeded() {
+    final failed = widget.controller.hasStorageFailure;
+    if (failed && !_storageFailureShown) {
+      _showMessage(AppLocalizations.of(context)!.storageFailure);
+    }
+    _storageFailureShown = failed;
   }
 
   void _requestSystemBossKeyRegistration() {
@@ -279,10 +292,14 @@ class _ReaderSurfaceState extends State<ReaderSurface>
           return;
         }
 
-        await _bossKeyHotkeyRegistrar.register(
-          requestedKey,
-          _handleBossKeyShortcut,
-        );
+        if (requestedKey.isDisabled) {
+          await _bossKeyHotkeyRegistrar.unregister();
+        } else {
+          await _bossKeyHotkeyRegistrar.register(
+            requestedKey,
+            _handleBossKeyShortcut,
+          );
+        }
         if (_disposed) {
           await _bossKeyHotkeyRegistrar.unregister();
           return;
@@ -426,8 +443,13 @@ class _ReaderSurfaceState extends State<ReaderSurface>
   }
 
   void _handleExit() {
+    unawaited(_closeAfterSaving());
+  }
+
+  Future<void> _closeAfterSaving() async {
+    await widget.controller.flushPendingWrites();
     if (widget.windowController.supportsFloatingControls) {
-      unawaited(widget.windowController.closeWindow());
+      await widget.windowController.closeWindow();
       return;
     }
 
@@ -889,6 +911,7 @@ class _ReaderSurfaceState extends State<ReaderSurface>
       ],
     };
     final textStyle = TextStyle(
+      inherit: false,
       color: readerTextColor,
       fontSize: fontSize,
       height: lineSpacing,
@@ -1082,6 +1105,7 @@ class _ReaderSurfaceState extends State<ReaderSurface>
   }
 
   Future<void> _handleBossKeyShortcut() async {
+    if (widget.controller.settings.shortcutBindings.bossKey.isDisabled) return;
     if (_bossKeyTriggerDebounceTimer?.isActive ?? false) {
       return;
     }
@@ -1132,10 +1156,31 @@ class _ReaderSurfaceState extends State<ReaderSurface>
     };
 
     void addBinding(ReaderShortcutKey key, VoidCallback callback) {
+      if (key.isDisabled) return;
       bindings[key.toActivator()] = callback;
     }
 
     final shortcuts = settings.shortcutBindings;
+    for (final action in [
+      ReaderShortcutAction.nextLine,
+      ReaderShortcutAction.previousLine,
+      ReaderShortcutAction.nextPage,
+      ReaderShortcutAction.previousPage,
+    ]) {
+      if (shortcuts.keyForAction(action).isDisabled) {
+        bindings.remove(
+          ReaderShortcutBindings.defaults.keyForAction(action).toActivator(),
+        );
+      }
+    }
+    if (shortcuts.nextLine.isDisabled) {
+      bindings.remove(const SingleActivator(LogicalKeyboardKey.space));
+    }
+    if (shortcuts.previousLine.isDisabled) {
+      bindings.remove(
+        const SingleActivator(LogicalKeyboardKey.space, shift: true),
+      );
+    }
     addBinding(shortcuts.nextLine, _advanceReading);
     addBinding(shortcuts.previousLine, _rewindReading);
     addBinding(shortcuts.nextPage, () {
@@ -1327,7 +1372,8 @@ class _ReaderSurfaceState extends State<ReaderSurface>
         ? SelectionArea(child: readerText)
         : readerText;
 
-    if (!widget.controller.settings.readingAnimationEnabled) {
+    if (!widget.controller.settings.readingAnimationEnabled ||
+        MediaQuery.disableAnimationsOf(context)) {
       return textWidget;
     }
 
@@ -1417,6 +1463,8 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
   late final TextEditingController _percentJumpController =
       TextEditingController();
   late final TextEditingController _searchController = TextEditingController();
+  late final TextEditingController _textColorController =
+      TextEditingController();
   late final TextEditingController _appDisplayNameController =
       TextEditingController();
   String? _appVersion;
@@ -1424,6 +1472,21 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
   String? _lastSearchQuery;
   int? _lastSearchMatchIndex;
   String? _lastSyncedAppDisplayName;
+  int? _lastSyncedTextColor;
+  bool _invalidHexColor = false;
+
+  void _applyHexColor() {
+    final hex = _textColorController.text.trim().replaceFirst(
+      RegExp(r'^#'),
+      '',
+    );
+    final invalid = !RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(hex);
+    setState(() => _invalidHexColor = invalid);
+    if (invalid) return;
+    final color = 0xFF000000 | int.parse(hex, radix: 16);
+    _textColorController.text = _formatHexColor(color);
+    widget.controller.setCustomTextColorValue(color);
+  }
 
   @override
   void initState() {
@@ -1467,8 +1530,13 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
   }
 
   void _handleExit() {
+    unawaited(_closeAfterSaving());
+  }
+
+  Future<void> _closeAfterSaving() async {
+    await widget.controller.flushPendingWrites();
     if (widget.windowController.supportsFloatingControls) {
-      unawaited(widget.windowController.closeWindow());
+      await widget.windowController.closeWindow();
       return;
     }
 
@@ -1671,6 +1739,7 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
     _pageJumpController.dispose();
     _percentJumpController.dispose();
     _searchController.dispose();
+    _textColorController.dispose();
     _appDisplayNameController.dispose();
     super.dispose();
   }
@@ -1781,8 +1850,22 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
     final readerPresentation = _resolveReaderPresentation(settings);
     final customTextColor = Color(settings.customTextColorValue);
     final customTextColorHsl = HSLColor.fromColor(customTextColor);
+    if (_lastSyncedTextColor != settings.customTextColorValue) {
+      _lastSyncedTextColor = settings.customTextColorValue;
+      _invalidHexColor = false;
+      _textColorController.text = _formatHexColor(
+        settings.customTextColorValue,
+      );
+    }
 
     return [
+      if (controller.hasStorageFailure) ...[
+        Text(
+          l10n.storageFailure,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+        const SizedBox(height: 12),
+      ],
       _SectionTitle(title: l10n.sectionSimpleBookshelf),
       const SizedBox(height: 8),
       if (controller.bookshelf.isEmpty)
@@ -1907,6 +1990,91 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
                 icon: Icons.search_rounded,
                 onPrevious: () => _searchMatch(context, forward: false),
                 onNext: () => _searchMatch(context, forward: true),
+              ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _searchController,
+                builder: (context, value, _) {
+                  final query = value.text.trim();
+                  if (query.isEmpty) return const SizedBox.shrink();
+                  final matches = controller.searchMatchingLines(query);
+                  if (matches.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(l10n.searchNotFound),
+                    );
+                  }
+                  final pattern = RegExp(
+                    RegExp.escape(query),
+                    caseSensitive: false,
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.searchPreviewTitle,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      ...matches.map((index) {
+                        final line = controller.lineAt(index);
+                        final match = pattern.firstMatch(line);
+                        final start = math.max(0, (match?.start ?? 0) - 36);
+                        final end = math.min(
+                          line.length,
+                          (match?.end ?? start) + 100,
+                        );
+                        return ListTile(
+                          key: ValueKey('search-result-$index'),
+                          contentPadding: EdgeInsets.zero,
+                          subtitle: Text(l10n.searchResultLine(index + 1)),
+                          title: Text.rich(
+                            TextSpan(
+                              children: [
+                                if (start > 0) const TextSpan(text: '…'),
+                                TextSpan(
+                                  text: line.substring(
+                                    start,
+                                    match?.start ?? start,
+                                  ),
+                                ),
+                                if (match != null)
+                                  TextSpan(
+                                    text: line.substring(
+                                      match.start,
+                                      match.end,
+                                    ),
+                                    style: TextStyle(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onPrimaryContainer,
+                                      backgroundColor: Theme.of(
+                                        context,
+                                      ).colorScheme.primaryContainer,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                TextSpan(
+                                  text: line.substring(
+                                    match?.end ?? start,
+                                    end,
+                                  ),
+                                ),
+                                if (end < line.length)
+                                  const TextSpan(text: '…'),
+                              ],
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () {
+                            controller.jumpToLineNumber(index + 1);
+                            Navigator.of(context).pop();
+                          },
+                        );
+                      }),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -2296,6 +2464,25 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
       ],
       if (settings.textColorMode == ReaderTextColorMode.custom) ...[
         const SizedBox(height: 12),
+        TextField(
+          key: const Key('reader-text-color-hex'),
+          controller: _textColorController,
+          decoration: InputDecoration(
+            labelText: l10n.fontColorHexLabel,
+            hintText: '#RRGGBB',
+            errorText: _invalidHexColor ? l10n.fontColorHexInvalid : null,
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.check),
+              tooltip: l10n.fontColorHexApply,
+              onPressed: _applyHexColor,
+            ),
+          ),
+          onChanged: (_) {
+            if (_invalidHexColor) setState(() => _invalidHexColor = false);
+          },
+          onSubmitted: (_) => _applyHexColor(),
+        ),
+        const SizedBox(height: 12),
         Text(l10n.fontColorPresetsLabel),
         const SizedBox(height: 8),
         Wrap(
@@ -2403,6 +2590,7 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
         (action) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: _ShortcutRecorder(
+            key: ValueKey(action),
             label: _shortcutActionLabel(l10n, action),
             value: controller.settings.shortcutBindings.keyForAction(action),
             keyLabelBuilder: (key) => _shortcutKeyLabel(l10n, key),
@@ -2411,6 +2599,13 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
               if (message != null) {
                 widget.onMessage(message);
               }
+            },
+            onReset: () {
+              final message = controller.setShortcutBinding(
+                action,
+                ReaderShortcutBindings.defaults.keyForAction(action),
+              );
+              if (message != null) widget.onMessage(message);
             },
           ),
         ),
@@ -2539,6 +2734,7 @@ class _ReaderControlPanelState extends State<_ReaderControlPanel> {
   }
 
   String _shortcutKeyLabel(AppLocalizations l10n, ReaderShortcutKey key) {
+    if (key.isDisabled) return l10n.shortcutDisabled;
     final keyLabel = switch (key) {
       ReaderShortcutKey.arrowDown => l10n.shortcutKeyArrowDown,
       ReaderShortcutKey.arrowUp => l10n.shortcutKeyArrowUp,
@@ -3374,16 +3570,19 @@ class _TextColorPresetButton extends StatelessWidget {
 
 class _ShortcutRecorder extends StatefulWidget {
   const _ShortcutRecorder({
+    super.key,
     required this.label,
     required this.value,
     required this.keyLabelBuilder,
     required this.onChanged,
+    required this.onReset,
   });
 
   final String label;
   final ReaderShortcutKey value;
   final String Function(ReaderShortcutKey key) keyLabelBuilder;
   final ValueChanged<ReaderShortcutKey> onChanged;
+  final VoidCallback onReset;
 
   @override
   State<_ShortcutRecorder> createState() => _ShortcutRecorderState();
@@ -3425,6 +3624,7 @@ class _ShortcutRecorderState extends State<_ShortcutRecorder> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
     return KeyboardListener(
       focusNode: _focusNode,
       onKeyEvent: _handleKeyEvent,
@@ -3440,17 +3640,17 @@ class _ShortcutRecorderState extends State<_ShortcutRecorder> {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  widget.label,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
+              Text(
+                widget.label,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(width: 12),
               Tooltip(
                 message: widget.label,
                 child: OutlinedButton.icon(
@@ -3487,6 +3687,24 @@ class _ShortcutRecorderState extends State<_ShortcutRecorder> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+              ),
+              IconButton(
+                tooltip: l10n.shortcutDisable,
+                onPressed: widget.value.isDisabled
+                    ? null
+                    : () {
+                        setState(() => _isRecording = false);
+                        widget.onChanged(ReaderShortcutKey.disabled);
+                      },
+                icon: const Icon(Icons.block, size: 18),
+              ),
+              IconButton(
+                tooltip: l10n.shortcutReset,
+                onPressed: () {
+                  setState(() => _isRecording = false);
+                  widget.onReset();
+                },
+                icon: const Icon(Icons.restart_alt, size: 18),
               ),
             ],
           ),

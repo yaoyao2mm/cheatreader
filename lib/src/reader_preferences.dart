@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'reader_book.dart';
 import 'reader_bookshelf_storage.dart';
+import 'reader_json_storage.dart';
 import 'reader_settings.dart';
 import 'reader_shortcuts.dart';
 
@@ -18,6 +19,8 @@ class ReaderPreferencesSnapshot {
 }
 
 abstract class ReaderPreferencesStore {
+  bool get hasStorageFailure => false;
+
   Future<ReaderPreferencesSnapshot> loadSnapshot();
 
   Future<void> saveSettings(ReaderSettings settings);
@@ -44,11 +47,26 @@ abstract class ReaderPreferencesStore {
 
 class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
   SharedPreferencesReaderPreferencesStore(
-    this._preferences, {
+    SharedPreferences preferences, {
     ReaderBookshelfStorage? bookshelfStorage,
-  }) : _bookshelfStorage = bookshelfStorage;
+  }) : _preferences = _ReaderPreferenceValues({
+         for (final key in preferences.getKeys()) key: preferences.get(key),
+       }),
+       _sharedPreferences = preferences,
+       _settingsStorage = null,
+       _bookshelfStorage = bookshelfStorage;
+
+  SharedPreferencesReaderPreferencesStore._(
+    this._preferences,
+    this._sharedPreferences,
+    this._settingsStorage,
+    this._bookshelfStorage,
+  );
 
   final ReaderBookshelfStorage? _bookshelfStorage;
+  final SharedPreferences? _sharedPreferences;
+  final ReaderJsonStorage<Map<String, dynamic>>? _settingsStorage;
+  Future<void> _settingsWriteQueue = Future<void>.value();
 
   static const _textSelectionEnabledKey = 'reader.textSelectionEnabled';
   static const _oneLineModeKey = 'reader.oneLineMode';
@@ -84,20 +102,64 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
   static const _pageOverlapLineCountKey = 'reader.pageOverlapLineCount';
   static const _bookshelfKey = 'reader.bookshelf';
 
-  final SharedPreferences _preferences;
+  final _ReaderPreferenceValues _preferences;
 
   static Future<SharedPreferencesReaderPreferencesStore> create({
     ReaderBookshelfStorage? bookshelfStorage,
+    ReaderJsonStorage<Map<String, dynamic>>? settingsStorage,
+    Future<SharedPreferences> Function() loadLegacy =
+        SharedPreferences.getInstance,
   }) async {
-    final preferences = await SharedPreferences.getInstance();
-    return SharedPreferencesReaderPreferencesStore(
+    SharedPreferences? preferences;
+    try {
+      preferences = await loadLegacy();
+    } catch (_) {
+      if (settingsStorage == null) rethrow;
+    }
+    final legacy = <String, dynamic>{
+      if (preferences != null)
+        for (final key in preferences.getKeys())
+          if (key.startsWith('reader.')) key: preferences.get(key),
+    };
+    Map<String, dynamic>? values;
+    var storageFailed = false;
+    try {
+      values = await settingsStorage?.transact(
+        (stored) => stored ?? (preferences == null ? null : legacy),
+      );
+    } catch (_) {
+      storageFailed = true;
+    }
+    final store = SharedPreferencesReaderPreferencesStore._(
+      _ReaderPreferenceValues(values ?? legacy),
       preferences,
-      bookshelfStorage: bookshelfStorage,
+      settingsStorage,
+      bookshelfStorage,
     );
+    store._settingsStorageFailed =
+        storageFailed || (values == null && preferences == null);
+    store._legacyUnavailable = values == null && preferences == null;
+    return store;
   }
 
   @override
   Future<ReaderPreferencesSnapshot> loadSnapshot() async {
+    final legacyBooks = _loadBookshelf();
+    var bookshelf = legacyBooks;
+    try {
+      if (_bookshelfStorage case final storage?) {
+        if (_legacyUnavailable) {
+          final storedBooks = await storage.readExisting();
+          _bookshelfStorageFailed = storedBooks == null;
+          bookshelf = storedBooks ?? legacyBooks;
+        } else {
+          bookshelf = await storage.load(legacyBooks);
+          _bookshelfStorageFailed = false;
+        }
+      }
+    } catch (_) {
+      _bookshelfStorageFailed = true;
+    }
     return ReaderPreferencesSnapshot(
       settings: ReaderSettings(
         readerBackground: _enumByName(
@@ -213,13 +275,25 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
               ReaderSettings.defaults.pageOverlapLineCount,
         ),
       ),
-      bookshelf:
-          await _bookshelfStorage?.load(_loadBookshelf()) ?? _loadBookshelf(),
+      bookshelf: bookshelf,
     );
   }
 
+  bool _settingsStorageFailed = false;
+  bool _bookshelfStorageFailed = false;
+  bool _legacyUnavailable = false;
   @override
-  Future<void> saveSettings(ReaderSettings settings) async {
+  bool get hasStorageFailure =>
+      _settingsStorageFailed || _bookshelfStorageFailed;
+
+  @override
+  Future<void> saveSettings(ReaderSettings settings) {
+    final operation = _settingsWriteQueue.then((_) => _saveSettings(settings));
+    _settingsWriteQueue = operation.catchError((_) {});
+    return operation;
+  }
+
+  Future<void> _saveSettings(ReaderSettings settings) async {
     await _preferences.setBool(_oneLineModeKey, settings.oneLineMode);
     await _preferences.setString(
       _modeToggleTriggerKey,
@@ -257,10 +331,6 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
     await _preferences.setBool(
       _readingAnimationEnabledKey,
       settings.readingAnimationEnabled,
-    );
-    await _preferences.setBool(
-      _textSelectionEnabledKey,
-      settings.textSelectionEnabled,
     );
     await _preferences.setBool(
       _preferPunctuationLineBreaksKey,
@@ -355,18 +425,56 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
       _pageOverlapLineCountKey,
       _normalizePageOverlapLineCount(settings.pageOverlapLineCount),
     );
+    await _flush();
+  }
+
+  Future<void> _flush() async {
+    if (_settingsStorage case final storage?) {
+      try {
+        await storage.transact(
+          (_) => Map<String, dynamic>.from(_preferences.values),
+        );
+        _settingsStorageFailed = false;
+      } catch (_) {
+        _settingsStorageFailed = true;
+        rethrow;
+      }
+      return;
+    }
+    final preferences = _sharedPreferences!;
+    final removedKeys = preferences.getKeys().where(
+      (key) =>
+          key.startsWith('reader.') && !_preferences.values.containsKey(key),
+    );
+    for (final key in removedKeys.toList()) {
+      if (!await preferences.remove(key)) {
+        throw StateError('Could not save $key');
+      }
+    }
+    for (final entry in _preferences.values.entries) {
+      final saved = await switch (entry.value) {
+        final bool value => preferences.setBool(entry.key, value),
+        final int value => preferences.setInt(entry.key, value),
+        final double value => preferences.setDouble(entry.key, value),
+        final String value => preferences.setString(entry.key, value),
+        _ => Future.value(true),
+      };
+      if (!saved) throw StateError('Could not save ${entry.key}');
+    }
   }
 
   @override
   Future<void> saveBookshelf(List<ReaderBookRecord> bookshelf) async {
     if (_bookshelfStorage case final storage?) {
       await storage.update(_loadBookshelf(), replace: bookshelf);
+      _bookshelfStorageFailed = false;
       return;
     }
     await _preferences.setString(
       _bookshelfKey,
       jsonEncode(bookshelf.map((book) => book.toJson()).toList()),
     );
+    await _flush();
   }
 
   @override
@@ -380,6 +488,7 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
         book: book,
         onlyIfPresent: onlyIfPresent,
       );
+      _bookshelfStorageFailed = false;
     } else {
       await super.saveBook(book, onlyIfPresent: onlyIfPresent);
     }
@@ -389,6 +498,7 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
   Future<void> removeBook(String path) async {
     if (_bookshelfStorage case final storage?) {
       await storage.update(_loadBookshelf(), removePath: path);
+      _bookshelfStorageFailed = false;
     } else {
       await super.removeBook(path);
     }
@@ -500,12 +610,35 @@ class SharedPreferencesReaderPreferencesStore extends ReaderPreferencesStore {
   }
 }
 
+class _ReaderPreferenceValues {
+  _ReaderPreferenceValues(Map<String, dynamic> initial)
+    : values = Map<String, dynamic>.from(initial);
+
+  final Map<String, dynamic> values;
+
+  T? _get<T>(String key) => values[key] is T ? values[key] as T : null;
+  String? getString(String key) => _get<String>(key);
+  bool? getBool(String key) => _get<bool>(key);
+  int? getInt(String key) => _get<int>(key);
+  double? getDouble(String key) => _get<num>(key)?.toDouble();
+
+  Future<void> setString(String key, String value) async => values[key] = value;
+  Future<void> setBool(String key, bool value) async => values[key] = value;
+  Future<void> setInt(String key, int value) async => values[key] = value;
+  Future<void> setDouble(String key, double value) async => values[key] = value;
+  Future<void> remove(String key) async => values.remove(key);
+}
+
 class MemoryReaderPreferencesStore extends ReaderPreferencesStore {
   MemoryReaderPreferencesStore({
     ReaderSettings? initialSettings,
     List<ReaderBookRecord>? initialBookshelf,
+    this.hasStorageFailure = false,
   }) : _settings = initialSettings ?? ReaderSettings.defaults,
        _bookshelf = List<ReaderBookRecord>.from(initialBookshelf ?? const []);
+
+  @override
+  final bool hasStorageFailure;
 
   ReaderSettings _settings;
   List<ReaderBookRecord> _bookshelf;

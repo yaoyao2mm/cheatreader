@@ -79,6 +79,9 @@ class ReaderTextWrapper {
         if (preferPunctuationLineBreaks && best < count) {
           best = _preferredBreak(text, boundaries, start, best);
         }
+        if (best < count) {
+          best = _wordBreak(text, boundaries, start, best);
+        }
         segments.add(text.substring(boundaries[start], boundaries[best]));
         start = best;
       }
@@ -90,6 +93,27 @@ class ReaderTextWrapper {
     _cache[key] = result;
     return result;
   }
+
+  // Move a word to the next line when it fits there. A word wider than the
+  // entire column still advances by grapheme so narrow windows remain usable.
+  static int _wordBreak(
+    String text,
+    List<int> boundaries,
+    int start,
+    int best,
+  ) {
+    bool isWord(int index) => _wordCharacter.hasMatch(
+      text.substring(boundaries[index], boundaries[index + 1]),
+    );
+    if (!isWord(best - 1) || !isWord(best)) return best;
+    var end = best;
+    while (end > start && isWord(end - 1)) {
+      end--;
+    }
+    return end > start ? end : best;
+  }
+
+  static final _wordCharacter = RegExp(r"^[A-Za-z0-9_\u00C0-\u024F'’]");
 
   /// Picks a break at or before [best]: after punctuation when possible,
   /// never leaving closing punctuation at the start of the next line or

@@ -259,5 +259,19 @@
   },
   "trayIconExit": "退出",
   "textSelectionTitle": "允许选择文本",
-  "textSelectionSubtitle": "开启后可拖选和复制文字，方便翻译；关闭后可拖动文字移动窗口。"
+  "textSelectionSubtitle": "开启后可拖选和复制文字，方便翻译；关闭后可拖动文字移动窗口。",
+  "storageFailure": "阅读数据保存或恢复失败，请检查应用数据目录的读写权限和安全软件设置。",
+  "shortcutDisabled": "已禁用",
+  "shortcutDisable": "禁用快捷键",
+  "shortcutReset": "恢复默认快捷键",
+  "fontColorHexLabel": "字体颜色（十六进制）",
+  "fontColorHexApply": "应用字体颜色",
+  "fontColorHexInvalid": "请输入六位颜色值，例如 #336699",
+  "searchPreviewTitle": "匹配行预览（最多 20 条）",
+  "searchResultLine": "第 {number} 行",
+  "@searchResultLine": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  }
 }

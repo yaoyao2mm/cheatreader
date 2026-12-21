@@ -22,6 +22,10 @@ class ReaderShortcutKey {
     this.legacyName,
   });
 
+  static const disabled = ReaderShortcutKey(logicalKeyId: 0);
+
+  bool get isDisabled => logicalKeyId == 0;
+
   static const arrowDown = ReaderShortcutKey(
     logicalKeyId: 0x0010000301,
     legacyName: 'arrowDown',
@@ -116,6 +120,7 @@ class ReaderShortcutKey {
   LogicalKeyboardKey get logicalKey => LogicalKeyboardKey(logicalKeyId);
 
   String get storageValue {
+    if (isDisabled) return 'disabled';
     for (final key in legacyValues) {
       if (key == this && key.legacyName != null) {
         return key.legacyName!;
@@ -182,6 +187,7 @@ class ReaderShortcutKey {
     String value,
     ReaderShortcutKey fallback,
   ) {
+    if (value == 'disabled') return disabled;
     for (final key in legacyValues) {
       if (key.legacyName == value) {
         return key;
@@ -310,6 +316,7 @@ class ReaderShortcutBindings {
     ReaderShortcutKey key, {
     ReaderShortcutAction? excluding,
   }) {
+    if (key.isDisabled) return null;
     for (final action in ReaderShortcutAction.values) {
       if (action == excluding) {
         continue;

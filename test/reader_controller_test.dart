@@ -17,6 +17,73 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ReaderController', () {
+    test('failed settings saves recover on the next queued change', () async {
+      final store = _FailingPreferencesStore();
+      final controller = ReaderController(
+        initialContent: 'fallback',
+        preferencesStore: store,
+        windowController: FakePlatformWindowController(),
+        fileBookmarkService: FakeReaderFileBookmarkService(),
+        importService: FakeReaderImportService(),
+        libraryStorage: MemoryReaderLibraryStorage(),
+      );
+      await controller.initialize();
+      store.failSettings = true;
+      controller.setLightSettingsPanel(true);
+      await controller.flushPendingWrites();
+      expect(controller.hasStorageFailure, isTrue);
+
+      store.failSettings = false;
+      controller.setFontScale(1.2);
+      controller.setFontScale(0.8);
+      await controller.flushPendingWrites();
+      expect(controller.hasStorageFailure, isFalse);
+      final saved = (await store.loadSnapshot()).settings;
+      expect(saved.lightSettingsPanel, isTrue);
+      expect(saved.fontScale, 0.8);
+    });
+
+    test('a book still restores when its progress cannot be saved', () async {
+      final store = _FailingPreferencesStore();
+      final storage = MemoryReaderLibraryStorage();
+      final importer = FakeReaderImportService(
+        files: {'/book.txt': 'First\nSecond\nThird'},
+        managedFiles: storage.files,
+      );
+      ReaderController createController() => ReaderController(
+        initialContent: 'fallback',
+        preferencesStore: store,
+        windowController: FakePlatformWindowController(),
+        fileBookmarkService: FakeReaderFileBookmarkService(),
+        importService: importer,
+        libraryStorage: storage,
+      );
+      final original = createController();
+      await original.initialize();
+      await original.importFromPath('/book.txt');
+      original.nextLine();
+      await original.flushPendingWrites();
+
+      store.failBooks = true;
+      final restored = createController();
+      await restored.initialize();
+      expect(restored.hasImportedBook, isTrue);
+      expect(restored.currentLineNumber, 2);
+      expect(restored.hasStorageFailure, isTrue);
+      await restored.removeBookshelfEntry('/book.txt');
+      expect(restored.bookshelf, hasLength(1));
+      expect(storage.files, hasLength(1));
+
+      store.failBooks = false;
+      restored.nextLine();
+      await restored.flushPendingWrites();
+      expect(restored.hasStorageFailure, isFalse);
+      expect(
+        (await store.loadSnapshot()).bookshelf.single.lastReadLineIndex,
+        2,
+      );
+    });
+
     test(
       'picker write failure preserves the previous book and position',
       () async {
@@ -1144,6 +1211,23 @@ class FakePlatformWindowController implements PlatformWindowController {
 
   @override
   Future<void> closeWindow() async {}
+}
+
+class _FailingPreferencesStore extends MemoryReaderPreferencesStore {
+  bool failSettings = false;
+  bool failBooks = false;
+
+  @override
+  Future<void> saveSettings(ReaderSettings settings) async {
+    if (failSettings) throw const FileSystemException('Settings unavailable');
+    await super.saveSettings(settings);
+  }
+
+  @override
+  Future<void> saveBookshelf(List<ReaderBookRecord> bookshelf) async {
+    if (failBooks) throw const FileSystemException('Bookshelf unavailable');
+    await super.saveBookshelf(bookshelf);
+  }
 }
 
 class _FailingReaderLibraryStorage extends MemoryReaderLibraryStorage {

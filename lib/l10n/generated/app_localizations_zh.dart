@@ -553,4 +553,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get textSelectionSubtitle => '开启后可拖选和复制文字，方便翻译；关闭后可拖动文字移动窗口。';
+
+  @override
+  String get storageFailure => '阅读数据保存或恢复失败，请检查应用数据目录的读写权限和安全软件设置。';
+
+  @override
+  String get shortcutDisabled => '已禁用';
+
+  @override
+  String get shortcutDisable => '禁用快捷键';
+
+  @override
+  String get shortcutReset => '恢复默认快捷键';
+
+  @override
+  String get fontColorHexLabel => '字体颜色（十六进制）';
+
+  @override
+  String get fontColorHexApply => '应用字体颜色';
+
+  @override
+  String get fontColorHexInvalid => '请输入六位颜色值，例如 #336699';
+
+  @override
+  String get searchPreviewTitle => '匹配行预览（最多 20 条）';
+
+  @override
+  String searchResultLine(int number) {
+    return '第 $number 行';
+  }
 }

@@ -72,4 +72,28 @@ void main() {
     }
     expect((await storage.load([])).length, 40);
   });
+
+  test(
+    'recovers a corrupt bookshelf from the previous valid document',
+    () async {
+      await storage.update([], book: book('first.txt', 12));
+      await storage.update([], book: book('first.txt', 13));
+      await File('${directory.path}/bookshelf.json').writeAsString('{broken');
+      final recovered = await storage.load([]);
+      expect(recovered.single.lastReadLineIndex, 12);
+      expect(
+        await File('${directory.path}/bookshelf.json').readAsString(),
+        isNot('{broken'),
+      );
+      await storage.update([], book: book('second.txt', 5));
+      expect((await storage.load([])).length, 2);
+    },
+  );
+
+  test('preserves damaged files when no valid backup is available', () async {
+    final file = File('${directory.path}/bookshelf.json');
+    await file.writeAsString('{broken');
+    await expectLater(storage.load([]), throwsFormatException);
+    expect(await file.readAsString(), '{broken');
+  });
 }

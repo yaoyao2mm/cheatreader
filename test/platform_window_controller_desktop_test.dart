@@ -127,6 +127,39 @@ void main() {
     }
   });
 
+  List<bool> fullScreenVisibility() => calls
+      .where((call) => call.method == 'setVisibleOnAllWorkspaces')
+      .map((call) => (call.arguments as Map)['visibleOnFullScreen'] as bool)
+      .toList();
+
+  test(
+    'macOS locate temporarily enables full-screen Space visibility',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      final controller = DesktopPlatformWindowController();
+      await controller.locateReader(ReaderSettings.defaults);
+      expect(fullScreenVisibility(), [true, false]);
+    },
+  );
+
+  test(
+    'macOS restores full-screen Space visibility after hiding and settings',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      final controller = DesktopPlatformWindowController();
+      final settings = ReaderSettings.defaults.copyWith(alwaysOnTop: true);
+      await controller.hideForBossKey(settings);
+      await controller.restoreFromBossKey(settings);
+      expect(fullScreenVisibility(), [false, true]);
+      calls.clear();
+      await controller.prepareForControlPanel(
+        screenSize: const Size(1920, 1080),
+      );
+      await controller.restoreAfterControlPanel(settings);
+      expect(fullScreenVisibility(), [true]);
+    },
+  );
+
   test(
     'restoring boss key returns taskbar visibility to the saved setting',
     () async {

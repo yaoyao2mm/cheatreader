@@ -259,5 +259,19 @@
   },
   "trayIconExit": "Exit",
   "textSelectionTitle": "Allow text selection",
-  "textSelectionSubtitle": "Select and copy text for translation. Turn off to drag the window from the text."
+  "textSelectionSubtitle": "Select and copy text for translation. Turn off to drag the window from the text.",
+  "storageFailure": "Reading data could not be saved or restored. Check the application data folder permissions and security software settings.",
+  "shortcutDisabled": "Disabled",
+  "shortcutDisable": "Disable shortcut",
+  "shortcutReset": "Restore default shortcut",
+  "fontColorHexLabel": "Text color (hex)",
+  "fontColorHexApply": "Apply text color",
+  "fontColorHexInvalid": "Enter a six-digit color such as #336699",
+  "searchPreviewTitle": "Matching lines (up to 20)",
+  "searchResultLine": "Line {number}",
+  "@searchResultLine": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  }
 }

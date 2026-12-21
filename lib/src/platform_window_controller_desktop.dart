@@ -361,12 +361,12 @@ class DesktopPlatformWindowController implements PlatformWindowController {
       await windowManager.show();
     }
 
-    await windowManager.setAlwaysOnTop(true);
+    await _applyFloating(true);
     try {
       await windowManager.center(animate: true);
       await windowManager.focus();
     } finally {
-      await windowManager.setAlwaysOnTop(settings.alwaysOnTop);
+      await _applyFloating(settings.alwaysOnTop);
     }
   }
 

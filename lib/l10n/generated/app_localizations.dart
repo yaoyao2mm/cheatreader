@@ -1105,6 +1105,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select and copy text for translation. Turn off to drag the window from the text.'**
   String get textSelectionSubtitle;
+
+  /// No description provided for @storageFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading data could not be saved or restored. Check the application data folder permissions and security software settings.'**
+  String get storageFailure;
+
+  /// No description provided for @shortcutDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get shortcutDisabled;
+
+  /// No description provided for @shortcutDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable shortcut'**
+  String get shortcutDisable;
+
+  /// No description provided for @shortcutReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore default shortcut'**
+  String get shortcutReset;
+
+  /// No description provided for @fontColorHexLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Text color (hex)'**
+  String get fontColorHexLabel;
+
+  /// No description provided for @fontColorHexApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply text color'**
+  String get fontColorHexApply;
+
+  /// No description provided for @fontColorHexInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a six-digit color such as #336699'**
+  String get fontColorHexInvalid;
+
+  /// No description provided for @searchPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching lines (up to 20)'**
+  String get searchPreviewTitle;
+
+  /// No description provided for @searchResultLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {number}'**
+  String searchResultLine(int number);
 }
 
 class _AppLocalizationsDelegate

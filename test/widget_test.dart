@@ -805,6 +805,22 @@ void main() {
     expect(find.textContaining('第二行'), findsOneWidget);
   });
 
+  testWidgets('system reduced motion suppresses enabled reading animation', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final controller = await _pumpEnglishReader(tester);
+    controller.setReadingAnimationEnabled(true);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+
+    expect(controller.currentLineNumber, 2);
+    expect(find.byType(TweenAnimationBuilder<double>), findsNothing);
+  });
+
   testWidgets('boss key shortcut hides through the window controller', (
     WidgetTester tester,
   ) async {
@@ -979,6 +995,182 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Check latest version'), findsOneWidget);
   });
+
+  testWidgets('control panel disables A and unregisters the boss key', (
+    tester,
+  ) async {
+    final hotkeys = _FakeBossKeyHotkeyRegistrar();
+    final window = _FakePlatformWindowController();
+    final controller = await _pumpEnglishReader(
+      tester,
+      window: window,
+      hotkeys: hotkeys,
+    );
+    await _openPanel(tester);
+    for (final action in [
+      ReaderShortcutAction.bossKey,
+      ReaderShortcutAction.autoPage,
+    ]) {
+      final row = find.byKey(ValueKey(action));
+      final disable = find.descendant(
+        of: row,
+        matching: find.byTooltip('Disable shortcut'),
+      );
+      await tester.scrollUntilVisible(
+        disable,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(disable);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: row, matching: find.text('Disabled')),
+        findsOneWidget,
+      );
+    }
+    expect(hotkeys.registeredKey, isNull);
+    expect(hotkeys.unregisterCount, 1);
+    expect(controller.settings.shortcutBindings.autoPage.isDisabled, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(controller.settings.autoPageEnabled, isFalse);
+    expect(window.hideForBossKeyCount, 0);
+  });
+
+  testWidgets('search preview selects the matching source line', (
+    tester,
+  ) async {
+    final controller = await _pumpEnglishReader(tester);
+    await _openPanel(tester);
+    final search = find.widgetWithText(TextField, 'Find text');
+    final scroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(search, 200, scrollable: scroll);
+    await tester.enterText(search, 'NEEDLE');
+    await tester.pumpAndSettle();
+    final result = find.byKey(const ValueKey('search-result-2'));
+    await tester.scrollUntilVisible(result, 160, scrollable: scroll);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: result, matching: find.text('Line 3')),
+      findsOneWidget,
+    );
+    await tester.tap(result);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(controller.currentLineNumber, 3);
+  });
+
+  testWidgets('reader measures and renders with the same explicit text style', (
+    tester,
+  ) async {
+    final controller = await _pumpEnglishReader(tester);
+    controller.setFontFamilyPreset(ReaderFontFamilyPreset.serif);
+    await tester.pumpAndSettle();
+    final textFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          widget.key is ValueKey<String> &&
+          (widget.key as ValueKey<String>).value.startsWith('reader-text-'),
+    );
+    final text = tester.widget<Text>(textFinder);
+    final richText = tester.widget<RichText>(
+      find.descendant(of: textFinder, matching: find.byType(RichText)),
+    );
+    // Text must not merge Material's font family and letter spacing after
+    // ReaderTextWrapper has measured the supplied style.
+    expect(text.style!.inherit, isFalse);
+    expect(richText.text.style, text.style);
+    final width = tester.getSize(textFinder).width;
+    final painter = TextPainter(
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(tester.element(textFinder)),
+    );
+    for (final line in text.data!.split('\n')) {
+      painter.text = TextSpan(text: line, style: richText.text.style);
+      painter.layout();
+      expect(painter.width, lessThanOrEqualTo(width));
+    }
+    painter.dispose();
+  });
+
+  testWidgets('light settings panel accepts and validates custom hex color', (
+    tester,
+  ) async {
+    final controller = await _pumpEnglishReader(tester);
+    controller.setLightSettingsPanel(true);
+    controller.setTextColorMode(ReaderTextColorMode.custom);
+    await tester.pump();
+    await _openPanel(tester);
+    final field = find.byKey(const Key('reader-text-color-hex'));
+    await tester.scrollUntilVisible(
+      field,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(field)).brightness, Brightness.light);
+    final oldColor = controller.settings.customTextColorValue;
+    final apply = find.byTooltip('Apply text color');
+    await tester.enterText(field, '#12NOPE');
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(controller.settings.customTextColorValue, oldColor);
+    expect(
+      find.text('Enter a six-digit color such as #336699'),
+      findsOneWidget,
+    );
+    await tester.enterText(field, '#1A2b3c');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(controller.settings.customTextColorValue, 0xFF1A2B3C);
+  });
+}
+
+Future<ReaderController> _pumpEnglishReader(
+  WidgetTester tester, {
+  _FakePlatformWindowController? window,
+  BossKeyHotkeyRegistrar? hotkeys,
+}) async {
+  final windowController = window ?? _FakePlatformWindowController();
+  final controller = ReaderController(
+    initialContent: 'First line\nFirst needle\nSecond Needle\nLast line',
+    preferencesStore: MemoryReaderPreferencesStore(
+      initialSettings: ReaderSettings.defaults.copyWith(
+        languageMode: ReaderLanguageMode.english,
+      ),
+    ),
+    windowController: windowController,
+    fileBookmarkService: _FakeReaderFileBookmarkService(),
+    importService: _FakeReaderImportService(),
+    libraryStorage: MemoryReaderLibraryStorage(),
+  );
+  await controller.initialize();
+  await tester.pumpWidget(
+    CheatReaderApp(
+      controller: controller,
+      windowController: windowController,
+      bossKeyHotkeyRegistrar: hotkeys,
+    ),
+  );
+  await tester.pump();
+  return controller;
+}
+
+Future<void> _openPanel(WidgetTester tester) async {
+  await tester.tapAt(
+    tester.getCenter(find.byType(GestureDetector).first),
+    buttons: kSecondaryMouseButton,
+  );
+  await tester.pumpAndSettle();
 }
 
 Color _dimmedColor(Color color, double factor) {
