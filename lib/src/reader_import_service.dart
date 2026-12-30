@@ -8,6 +8,9 @@ import 'package:path/path.dart' as path;
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:xml/xml.dart';
 
+import 'mobi_text_extractor.dart';
+export 'reader_import_exception.dart';
+
 class ImportedTextFile {
   const ImportedTextFile({
     required this.path,
@@ -29,6 +32,8 @@ abstract class ReaderImportService {
 }
 
 class FileSelectorReaderImportService implements ReaderImportService {
+  static final MobiTextExtractor _mobiTextExtractor = MobiTextExtractor();
+
   static const _supportedExtensions = <String>{
     '.txt',
     '.md',
@@ -38,6 +43,9 @@ class FileSelectorReaderImportService implements ReaderImportService {
     '.xhtml',
     '.fb2',
     '.epub',
+    '.mobi',
+    '.prc',
+    '.azw',
     '.docx',
     '.pdf',
   };
@@ -53,6 +61,9 @@ class FileSelectorReaderImportService implements ReaderImportService {
       'xhtml',
       'fb2',
       'epub',
+      'mobi',
+      'prc',
+      'azw',
       'docx',
       'pdf',
     ],
@@ -61,6 +72,7 @@ class FileSelectorReaderImportService implements ReaderImportService {
       'public.html',
       'public.pdf',
       'org.idpf.epub-container',
+      'com.amazon.mobipocket-ebook',
       'org.fictionbook.fb2+xml',
       'org.openxmlformats.wordprocessingml.document',
     ],
@@ -105,6 +117,7 @@ class FileSelectorReaderImportService implements ReaderImportService {
       '.xhtml' => _extractHtmlText(_decodeTextBytes(bytes)),
       '.fb2' => _extractFb2Text(_decodeTextBytes(bytes)),
       '.epub' => _extractEpubText(bytes),
+      '.mobi' || '.prc' || '.azw' => _extractMobiText(bytes),
       '.docx' => _extractDocxText(bytes),
       '.pdf' => _extractPdfText(bytes),
       _ => throw UnsupportedError('Unsupported ebook format: $extension'),
@@ -268,6 +281,34 @@ class FileSelectorReaderImportService implements ReaderImportService {
     }
 
     return _cleanExtractedText(contentParts.join('\n\n'));
+  }
+
+  String _extractMobiText(List<int> bytes) {
+    final document = _mobiTextExtractor.extractRawDocument(bytes);
+    final decoded = MobiTextExtractor.decodeMobiBytes(
+      document,
+      fallbackDecoder: _decodeTextBytes,
+    );
+    if (decoded.trim().isEmpty) {
+      throw const FormatException('No readable text found in mobi');
+    }
+
+    final normalized = decoded.replaceAll(
+      RegExp(r'<mbp:pagebreak\b[^>]*/?>', caseSensitive: false),
+      '\n<br>\n',
+    );
+    final looksLikeHtml = RegExp(
+      r'<(?:html|body|head|p|div|br|h[1-6]|section|article|span|blockquote|li|tr)\b',
+      caseSensitive: false,
+    ).hasMatch(normalized);
+
+    final content = looksLikeHtml
+        ? _extractHtmlText(normalized)
+        : _cleanExtractedText(normalized);
+    if (content.isEmpty) {
+      throw const FormatException('No readable text found in mobi');
+    }
+    return content;
   }
 
   String _extractDocxText(List<int> bytes) {

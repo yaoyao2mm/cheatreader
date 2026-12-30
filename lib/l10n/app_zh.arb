@@ -8,8 +8,10 @@
   "importNoFiles": "没有可导入的电子书文件",
   "importOpenFailure": "无法打开该电子书文件",
   "importFailure": "无法导入该电子书文件",
-  "importUnsupportedFormat": "仅支持导入 txt / epub / html / md / fb2 / docx / pdf",
-  "dropPrompt": "拖入 txt / epub / html / md / fb2 / docx / pdf 开始阅读",
+  "importUnsupportedFormat": "仅支持导入 txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf",
+  "importDrmProtected": "暂不支持导入受 DRM 保护的电子书",
+  "importUnsupportedMobiCompression": "暂不支持该 MOBI 压缩格式",
+  "dropPrompt": "拖入 txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf 开始阅读",
   "controlPanelTitle": "{appName} 控制面板",
   "@controlPanelTitle": {
     "placeholders": {
@@ -268,6 +270,41 @@
   "fontColorHexApply": "应用字体颜色",
   "fontColorHexInvalid": "请输入六位颜色值，例如 #336699",
   "searchPreviewTitle": "匹配行预览（最多 20 条）",
+  "searchPreviewSummary": "匹配行预览（共 {count} 条）",
+  "@searchPreviewSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchPreviewPageSummary": "匹配行预览（共 {count} 条 · 第 {current} / {total} 页）",
+  "@searchPreviewPageSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "searchPreviewPreviousPage": "上一页",
+  "searchPreviewNextPage": "下一页",
+  "searchPreviewPageIndicator": "{current} / {total}",
+  "@searchPreviewPageIndicator": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "searchResultLine": "第 {number} 行",
   "@searchResultLine": {
     "placeholders": {

@@ -35,11 +35,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importUnsupportedFormat =>
-      'Only txt / epub / html / md / fb2 / docx / pdf are supported';
+      'Only txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf are supported';
+
+  @override
+  String get importDrmProtected => 'DRM-protected ebooks are not supported';
+
+  @override
+  String get importUnsupportedMobiCompression =>
+      'This MOBI compression format is not supported';
 
   @override
   String get dropPrompt =>
-      'Drop txt / epub / html / md / fb2 / docx / pdf here to start reading';
+      'Drop txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf here to start reading';
 
   @override
   String controlPanelTitle(Object appName) {
@@ -602,6 +609,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchPreviewTitle => 'Matching lines (up to 20)';
+
+  @override
+  String searchPreviewSummary(int count) {
+    return 'Matching lines ($count)';
+  }
+
+  @override
+  String searchPreviewPageSummary(int count, int current, int total) {
+    return 'Matching lines ($count · Page $current / $total)';
+  }
+
+  @override
+  String get searchPreviewPreviousPage => 'Previous page';
+
+  @override
+  String get searchPreviewNextPage => 'Next page';
+
+  @override
+  String searchPreviewPageIndicator(int current, int total) {
+    return '$current / $total';
+  }
 
   @override
   String searchResultLine(int number) {

@@ -8,8 +8,10 @@
   "importNoFiles": "No importable ebook files found",
   "importOpenFailure": "Could not open this ebook file",
   "importFailure": "Could not import this ebook file",
-  "importUnsupportedFormat": "Only txt / epub / html / md / fb2 / docx / pdf are supported",
-  "dropPrompt": "Drop txt / epub / html / md / fb2 / docx / pdf here to start reading",
+  "importUnsupportedFormat": "Only txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf are supported",
+  "importDrmProtected": "DRM-protected ebooks are not supported",
+  "importUnsupportedMobiCompression": "This MOBI compression format is not supported",
+  "dropPrompt": "Drop txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf here to start reading",
   "controlPanelTitle": "{appName} Control Panel",
   "@controlPanelTitle": {
     "placeholders": {
@@ -268,6 +270,41 @@
   "fontColorHexApply": "Apply text color",
   "fontColorHexInvalid": "Enter a six-digit color such as #336699",
   "searchPreviewTitle": "Matching lines (up to 20)",
+  "searchPreviewSummary": "Matching lines ({count})",
+  "@searchPreviewSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchPreviewPageSummary": "Matching lines ({count} · Page {current} / {total})",
+  "@searchPreviewPageSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "searchPreviewPreviousPage": "Previous page",
+  "searchPreviewNextPage": "Next page",
+  "searchPreviewPageIndicator": "{current} / {total}",
+  "@searchPreviewPageIndicator": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "searchResultLine": "Line {number}",
   "@searchResultLine": {
     "placeholders": {

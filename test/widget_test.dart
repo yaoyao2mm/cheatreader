@@ -1069,6 +1069,95 @@ void main() {
     expect(controller.currentLineNumber, 3);
   });
 
+  testWidgets(
+    'search preview paginates all matching lines and resets on query change',
+    (tester) async {
+      final content = List<String>.generate(
+        45,
+        (index) => index == 44
+            ? 'Final target line special'
+            : 'Target line number ${index + 1}',
+      ).join('\n');
+      final controller = await _pumpEnglishReader(
+        tester,
+        initialContent: content,
+      );
+      await _openPanel(tester);
+
+      final search = find.widgetWithText(TextField, 'Find text');
+      final scroll = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(search, 200, scrollable: scroll);
+      await tester.enterText(search, 'target');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Matching lines (45 · Page 1 / 3)'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('search-result-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('search-result-20')), findsNothing);
+
+      final nextButton = find.byKey(const Key('search-preview-next-page'));
+      await tester.scrollUntilVisible(nextButton, 160, scrollable: scroll);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ButtonStyleButton>(
+          find.byKey(const Key('search-preview-prev-page')),
+        ).onPressed,
+        isNull,
+      );
+      expect(find.text('1 / 3'), findsOneWidget);
+
+      await tester.tap(nextButton);
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+      expect(find.byKey(const ValueKey('search-result-20')), findsOneWidget);
+      expect(find.byKey(const ValueKey('search-result-0')), findsNothing);
+
+      await tester.tap(nextButton);
+      await tester.pumpAndSettle();
+      expect(find.text('3 / 3'), findsOneWidget);
+      expect(
+        tester.widget<ButtonStyleButton>(nextButton).onPressed,
+        isNull,
+      );
+
+      final lastResult = find.byKey(const ValueKey('search-result-44'));
+      await tester.scrollUntilVisible(lastResult, 160, scrollable: scroll);
+      await tester.pumpAndSettle();
+      expect(lastResult, findsOneWidget);
+
+      // Query change resets back to page 1 (single-page summary without pager).
+      await tester.scrollUntilVisible(search, -160, scrollable: scroll);
+      await tester.pumpAndSettle();
+      await tester.enterText(search, 'special');
+      await tester.pumpAndSettle();
+      expect(find.text('Matching lines (1)'), findsOneWidget);
+      expect(find.byKey(const Key('search-preview-next-page')), findsNothing);
+
+      // Re-entering broad query starts cleanly at page 1, then navigate to page 3 and jump.
+      await tester.enterText(search, 'target');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Matching lines (45 · Page 1 / 3)'),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(nextButton, 160, scrollable: scroll);
+      await tester.pumpAndSettle();
+      await tester.tap(nextButton);
+      await tester.pumpAndSettle();
+      await tester.tap(nextButton);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(lastResult, 160, scrollable: scroll);
+      await tester.pumpAndSettle();
+      await tester.tap(lastResult);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Dialog), findsNothing);
+      expect(controller.currentLineNumber, 45);
+    },
+  );
+
   testWidgets('reader measures and renders with the same explicit text style', (
     tester,
   ) async {
@@ -1137,12 +1226,13 @@ void main() {
 
 Future<ReaderController> _pumpEnglishReader(
   WidgetTester tester, {
+  String initialContent = 'First line\nFirst needle\nSecond Needle\nLast line',
   _FakePlatformWindowController? window,
   BossKeyHotkeyRegistrar? hotkeys,
 }) async {
   final windowController = window ?? _FakePlatformWindowController();
   final controller = ReaderController(
-    initialContent: 'First line\nFirst needle\nSecond Needle\nLast line',
+    initialContent: initialContent,
     preferencesStore: MemoryReaderPreferencesStore(
       initialSettings: ReaderSettings.defaults.copyWith(
         languageMode: ReaderLanguageMode.english,

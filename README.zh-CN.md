@@ -17,7 +17,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Flutter-54C5F8?style=flat-square">
   <img alt="Desktop" src="https://img.shields.io/badge/focus-desktop-2F4858?style=flat-square">
-  <img alt="Formats" src="https://img.shields.io/badge/formats-txt%20%7C%20epub%20%7C%20html%20%7C%20md%20%7C%20fb2%20%7C%20docx%20%7C%20pdf-B08968?style=flat-square">
+  <img alt="Formats" src="https://img.shields.io/badge/formats-txt%20%7C%20epub%20%7C%20mobi%20%7C%20html%20%7C%20md%20%7C%20fb2%20%7C%20docx%20%7C%20pdf-B08968?style=flat-square">
   <img alt="UI" src="https://img.shields.io/badge/mode-transparent%20text--only-F0E6DC?style=flat-square&labelColor=16110F&color=F0E6DC">
 </p>
 
@@ -42,7 +42,7 @@ CheatReader 的方向相反：它更轻、更安静、更适合挂在桌面边�
 - 支持按行号、页号、百分比直接跳转，也支持文本搜索和上一个 / 下一个匹配跳转
 - 支持加载本地自定义字体，并在字体选项里直接切换使用
 - Windows、macOS 和 Linux X11 支持系统级老板键，可在应用失焦后隐藏和恢复窗口
-- 支持 `txt`、`epub`、`html`、`markdown`、`fb2`、`docx`、`pdf`
+- 支持 `txt`、`epub`、`mobi` / `prc` / `azw`、`html`、`markdown`、`fb2`、`docx`、`pdf`
 - 导入后的本地托管副本，重启后仍能恢复阅读
 - 面向桌面、低干扰、可拖拽导入的轻量阅读体验
 
@@ -66,6 +66,7 @@ CheatReader 的方向相反：它更轻、更安静、更适合挂在桌面边�
 | --- | --- | --- |
 | `txt` | 完整支持 | 包含编码识别 |
 | `epub` | 文本提取 | 抽取章节正文进入现有阅读流 |
+| `mobi` / `prc` / `azw` | 文本提取 | 提取无 DRM 的未压缩 / PalmDOC / HUFF-CDIC 文本进入阅读流 |
 | `html` / `htm` / `xhtml` | 文本提取 | 去掉页面外壳，只保留主体文本 |
 | `md` / `markdown` | 文本提取 | 去掉 Markdown 语法后进入阅读 |
 | `fb2` | 文本提取 | 提取 FictionBook 主体章节文本 |
@@ -175,7 +176,7 @@ flutter build linux
 - [x] 增加更多阅读控制项，比如行距、阅读宽度、快捷键、老板键
 - [x] 提供更多电子书格式支持，比如 docx / pdf
 - [ ] 继续提升 `epub`、`html` 和特殊编码文本的导入稳定性
-- [ ] 支持自定义字体
+- [x] 支持自定义字体
 - [ ] 伪装成输入法
 
 ## Release
@@ -191,9 +192,10 @@ flutter build linux
 
 ## 许可证
 
-本仓库采用 [CheatReader Non-Commercial License](./LICENSE)。
+本仓库采用 [CheatReader Non-Commercial + No Claude License (MITNC)](./LICENSE)。
 你可以基于个人学习、研究、交流等非商业目的使用、阅读、修改和分发本代码。
 未经著作权人事先书面许可，禁止将本项目或其衍生版本用于商业用途、售卖、付费分发、再授权，或用于直接或间接获取收益。
+同时，本许可包含 MITNC（No Claude）排除条款：明确排除 Anthropic, PBC、Claude 及其关联方、爬虫与相关服务的所有授权，并针对被排除方保留全部文本与数据挖掘（TDM）权利。
 
 ## 项目方向
 

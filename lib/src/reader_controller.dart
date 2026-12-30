@@ -43,6 +43,7 @@ class ReaderController extends ChangeNotifier {
   Future<void> _settingsWriteQueue = Future<void>.value();
   bool _settingsSaveFailed = false;
   bool _progressSaveFailed = false;
+  int _contentRevision = 0;
   bool _disposed = false;
 
   @override
@@ -244,16 +245,19 @@ class ReaderController extends ChangeNotifier {
     return null;
   }
 
-  List<int> searchMatchingLines(String query, {int limit = 20}) {
+  int get contentRevision => _contentRevision;
+
+  List<int> searchMatchingLines(String query, {int? limit = 20}) {
     final normalized = query.trim().toLowerCase();
-    if (normalized.isEmpty || limit <= 0) return const [];
+    if (normalized.isEmpty || (limit != null && limit <= 0)) return const [];
     final matches = <int>[];
-    for (
-      var index = 0;
-      index < _lines.length && matches.length < limit;
-      index++
-    ) {
-      if (_lineContainsQuery(index, normalized)) matches.add(index);
+    for (var index = 0; index < _lines.length; index++) {
+      if (_lineContainsQuery(index, normalized)) {
+        matches.add(index);
+        if (limit != null && matches.length >= limit) {
+          break;
+        }
+      }
     }
     return matches;
   }
@@ -545,6 +549,8 @@ class ReaderController extends ChangeNotifier {
       }
 
       return await _openImportedFile(file, storedBookPath: file.path);
+    } on ReaderImportException catch (error) {
+      return _importExceptionMessage(error);
     } catch (_) {
       return stringsForSettings(_settings).importFailure;
     }
@@ -574,11 +580,22 @@ class ReaderController extends ChangeNotifier {
         existingStoredFilePath: existingStoredFilePath,
         persistManagedCopy: persistManagedCopy,
       );
+    } on ReaderImportException catch (error) {
+      return _importExceptionMessage(error);
     } catch (_) {
       _staleBookPaths.add(storedBookPath);
       notifyListeners();
       return stringsForSettings(_settings).importOpenFailure;
     }
+  }
+
+  String _importExceptionMessage(ReaderImportException error) {
+    final l10n = stringsForSettings(_settings);
+    return switch (error.code) {
+      ReaderImportErrorCode.drmProtected => l10n.importDrmProtected,
+      ReaderImportErrorCode.unsupportedMobiCompression =>
+        l10n.importUnsupportedMobiCompression,
+    };
   }
 
   Future<String?> openBookshelfEntry(String path) async {
@@ -674,6 +691,7 @@ class ReaderController extends ChangeNotifier {
     if (_currentBookPath == null) {
       _currentDisplayName = stringsForSettings(_settings).demoTitle;
       _lines = _splitLines(_fallbackContent, _settings.languageMode);
+      _contentRevision += 1;
     }
     notifyListeners();
     unawaited(_persistSettings());
@@ -876,6 +894,7 @@ class ReaderController extends ChangeNotifier {
     }
     _staleBookPaths.remove(storedBookPath);
     _lines = nextLines;
+    _contentRevision += 1;
     _currentBookPath = storedBookPath;
     _currentDisplayName = displayName;
     _readLineIndex = restoredReadLineIndex.toInt();
@@ -950,6 +969,7 @@ class ReaderController extends ChangeNotifier {
 
   void _restoreFallbackContent() {
     _lines = _splitLines(_fallbackContent, _settings.languageMode);
+    _contentRevision += 1;
     _currentBookPath = null;
     _currentDisplayName = stringsForSettings(_settings).demoTitle;
     _readLineIndex = 0;

@@ -35,10 +35,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get importUnsupportedFormat =>
-      '仅支持导入 txt / epub / html / md / fb2 / docx / pdf';
+      '仅支持导入 txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf';
 
   @override
-  String get dropPrompt => '拖入 txt / epub / html / md / fb2 / docx / pdf 开始阅读';
+  String get importDrmProtected => '暂不支持导入受 DRM 保护的电子书';
+
+  @override
+  String get importUnsupportedMobiCompression => '暂不支持该 MOBI 压缩格式';
+
+  @override
+  String get dropPrompt =>
+      '拖入 txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf 开始阅读';
 
   @override
   String controlPanelTitle(Object appName) {
@@ -577,6 +584,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchPreviewTitle => '匹配行预览（最多 20 条）';
+
+  @override
+  String searchPreviewSummary(int count) {
+    return '匹配行预览（共 $count 条）';
+  }
+
+  @override
+  String searchPreviewPageSummary(int count, int current, int total) {
+    return '匹配行预览（共 $count 条 · 第 $current / $total 页）';
+  }
+
+  @override
+  String get searchPreviewPreviousPage => '上一页';
+
+  @override
+  String get searchPreviewNextPage => '下一页';
+
+  @override
+  String searchPreviewPageIndicator(int current, int total) {
+    return '$current / $total';
+  }
 
   @override
   String searchResultLine(int number) {

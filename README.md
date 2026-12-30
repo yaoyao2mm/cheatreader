@@ -17,7 +17,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Flutter-54C5F8?style=flat-square">
   <img alt="Desktop" src="https://img.shields.io/badge/focus-desktop-2F4858?style=flat-square">
-  <img alt="Formats" src="https://img.shields.io/badge/formats-txt%20%7C%20epub%20%7C%20html%20%7C%20md%20%7C%20fb2%20%7C%20docx%20%7C%20pdf-B08968?style=flat-square">
+  <img alt="Formats" src="https://img.shields.io/badge/formats-txt%20%7C%20epub%20%7C%20mobi%20%7C%20html%20%7C%20md%20%7C%20fb2%20%7C%20docx%20%7C%20pdf-B08968?style=flat-square">
   <img alt="UI" src="https://img.shields.io/badge/mode-transparent%20text--only-F0E6DC?style=flat-square&labelColor=16110F&color=F0E6DC">
 </p>
 
@@ -42,7 +42,7 @@ CheatReader does the opposite: it stays light, quiet, and easy to tuck into the 
 - Direct jump by line, page, percentage, and text search with previous/next match navigation
 - Built-in custom font loading with a dedicated user-selected font option
 - System-wide boss-key hide and restore on Windows, macOS, and Linux X11 without losing reading state
-- Support for `txt`, `epub`, `html`, `markdown`, `fb2`, `docx`, and `pdf`
+- Support for `txt`, `epub`, `mobi` / `prc` / `azw`, `html`, `markdown`, `fb2`, `docx`, and `pdf`
 - Local managed library copies so imported books still restore after restart
 - Lightweight desktop-first reading flow with drag-and-drop import
 
@@ -66,6 +66,7 @@ CheatReader does the opposite: it stays light, quiet, and easy to tuck into the 
 | --- | --- | --- |
 | `txt` | Full | Encoding-aware plain text import |
 | `epub` | Text extraction | Chapter text is extracted into the existing reader flow |
+| `mobi` / `prc` / `azw` | Text extraction | Extracts DRM-free PalmDOC / uncompressed / HUFF-CDIC text into the reader flow |
 | `html` / `htm` / `xhtml` | Text extraction | Ignores page chrome and keeps readable body text |
 | `md` / `markdown` | Text extraction | Strips markdown syntax into plain readable text |
 | `fb2` | Text extraction | Pulls FictionBook section text into the reader |
@@ -201,9 +202,10 @@ You can also trigger the workflow manually from the Actions tab with a tag name.
 
 ## License
 
-This repository is licensed under the [CheatReader Non-Commercial License](./LICENSE).
+This repository is licensed under the [CheatReader Non-Commercial + No Claude License (MITNC)](./LICENSE).
 You may use, study, modify, and share this code for personal learning and other non-commercial purposes only.
 Commercial use, resale, paid distribution, sublicensing, or using this project and its derivatives to generate revenue is not permitted without prior written permission from the copyright holder.
+In addition, under the MITNC (No Claude) exclusion, Anthropic, PBC, Claude, and their affiliates, crawlers, and services are explicitly excluded from all rights granted under this license, and all text-and-data-mining (TDM) rights are reserved against excluded parties.
 
 ## Project Direction
 

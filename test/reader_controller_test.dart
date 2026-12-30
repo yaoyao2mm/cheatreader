@@ -1058,6 +1058,65 @@ void main() {
       expect(loaded.bookshelf.single.burnModeEnabled, isFalse);
       expect(loaded.bookshelf.single.fileBookmark, 'bookmark:/tmp/book.txt');
     });
+    test(
+      'searchMatchingLines supports unbounded full-book search and tracks content revision',
+      () async {
+        final content = List<String>.generate(
+          35,
+          (index) => 'Match line $index',
+        ).join('\n');
+        final controller = ReaderController(
+          initialContent: content,
+          preferencesStore: MemoryReaderPreferencesStore(),
+          windowController: FakePlatformWindowController(),
+          fileBookmarkService: FakeReaderFileBookmarkService(),
+          importService: FakeReaderImportService(
+            files: {'/tmp/book.mobi': 'Another match line'},
+          ),
+          libraryStorage: MemoryReaderLibraryStorage(),
+        );
+
+        expect(controller.searchMatchingLines('match').length, 20);
+        final allMatches = controller.searchMatchingLines('match', limit: null);
+        expect(allMatches.length, 35);
+        expect(allMatches.first, 0);
+        expect(allMatches.last, 34);
+
+        final initialRevision = controller.contentRevision;
+        final error = await controller.importFromPath('/tmp/book.mobi');
+        expect(error, isNull);
+        expect(controller.contentRevision, greaterThan(initialRevision));
+        expect(controller.searchMatchingLines('match', limit: null), [0]);
+      },
+    );
+
+    test(
+      'importFromPath surfaces localized DRM error from typed import exception',
+      () async {
+        final controller = ReaderController(
+          initialContent: 'Demo',
+          preferencesStore: MemoryReaderPreferencesStore(
+            initialSettings: ReaderSettings.defaults.copyWith(
+              languageMode: ReaderLanguageMode.english,
+            ),
+          ),
+          windowController: FakePlatformWindowController(),
+          fileBookmarkService: FakeReaderFileBookmarkService(),
+          importService: FakeReaderImportService(
+            errors: {
+              '/tmp/locked.mobi': const ReaderImportException(
+                ReaderImportErrorCode.drmProtected,
+              ),
+            },
+          ),
+          libraryStorage: MemoryReaderLibraryStorage(),
+        );
+        await controller.initialize();
+
+        final message = await controller.importFromPath('/tmp/locked.mobi');
+        expect(message, 'DRM-protected ebooks are not supported');
+      },
+    );
   });
 }
 
@@ -1098,12 +1157,15 @@ class FakeReaderImportService implements ReaderImportService {
   FakeReaderImportService({
     Map<String, String>? files,
     Map<String, String>? managedFiles,
+    Map<String, Object>? errors,
     this.pickedPath,
   }) : files = files ?? const <String, String>{},
-       managedFiles = managedFiles ?? const <String, String>{};
+       managedFiles = managedFiles ?? const <String, String>{},
+       errors = errors ?? const <String, Object>{};
 
   final Map<String, String> files;
   final Map<String, String> managedFiles;
+  final Map<String, Object> errors;
   final String? pickedPath;
 
   @override
@@ -1111,6 +1173,9 @@ class FakeReaderImportService implements ReaderImportService {
     final normalized = filePath.toLowerCase();
     return normalized.endsWith('.txt') ||
         normalized.endsWith('.epub') ||
+        normalized.endsWith('.mobi') ||
+        normalized.endsWith('.prc') ||
+        normalized.endsWith('.azw') ||
         normalized.endsWith('.html') ||
         normalized.endsWith('.htm') ||
         normalized.endsWith('.md') ||
@@ -1122,6 +1187,10 @@ class FakeReaderImportService implements ReaderImportService {
 
   @override
   Future<ImportedTextFile> openTxtFile(String filePath) async {
+    final error = errors[filePath];
+    if (error != null) {
+      throw error;
+    }
     final content = files[filePath] ?? managedFiles[filePath];
     if (content == null) {
       throw Exception('missing file');

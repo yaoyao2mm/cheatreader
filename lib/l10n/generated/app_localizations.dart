@@ -149,13 +149,25 @@ abstract class AppLocalizations {
   /// No description provided for @importUnsupportedFormat.
   ///
   /// In en, this message translates to:
-  /// **'Only txt / epub / html / md / fb2 / docx / pdf are supported'**
+  /// **'Only txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf are supported'**
   String get importUnsupportedFormat;
+
+  /// No description provided for @importDrmProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'DRM-protected ebooks are not supported'**
+  String get importDrmProtected;
+
+  /// No description provided for @importUnsupportedMobiCompression.
+  ///
+  /// In en, this message translates to:
+  /// **'This MOBI compression format is not supported'**
+  String get importUnsupportedMobiCompression;
 
   /// No description provided for @dropPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Drop txt / epub / html / md / fb2 / docx / pdf here to start reading'**
+  /// **'Drop txt / epub / mobi / prc / azw / html / md / fb2 / docx / pdf here to start reading'**
   String get dropPrompt;
 
   /// No description provided for @controlPanelTitle.
@@ -1153,6 +1165,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Matching lines (up to 20)'**
   String get searchPreviewTitle;
+
+  /// No description provided for @searchPreviewSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching lines ({count})'**
+  String searchPreviewSummary(int count);
+
+  /// No description provided for @searchPreviewPageSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching lines ({count} · Page {current} / {total})'**
+  String searchPreviewPageSummary(int count, int current, int total);
+
+  /// No description provided for @searchPreviewPreviousPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get searchPreviewPreviousPage;
+
+  /// No description provided for @searchPreviewNextPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get searchPreviewNextPage;
+
+  /// No description provided for @searchPreviewPageIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String searchPreviewPageIndicator(int current, int total);
 
   /// No description provided for @searchResultLine.
   ///

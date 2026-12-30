@@ -1,17 +1,22 @@
-CheatReader Non-Commercial License 1.0
+CheatReader Non-Commercial + No Claude License (MITNC)
 
 Copyright (c) 2026 yaoyao2mm
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to use,
-copy, modify, and distribute the Software, subject to the following
-conditions:
+Subject to the exclusions and conditions below, permission is hereby granted,
+free of charge, to any person or entity — EXCEPT any Excluded Party defined
+in Section 6 — obtaining a copy of this software, source code, documentation,
+and associated files (the "Software"), to use, copy, modify, and distribute
+the Software, subject to the following conditions:
 
 1. The Software may be used only for personal use, study, research, review,
    and other non-commercial purposes.
 
 2. Any copy, modification, or distribution of the Software must retain this
-   copyright notice, this license text, and all existing attribution notices.
+   copyright notice, this entire license text (including Section 6), and all
+   existing attribution and rights-management notices. Where protected as
+   copyright management information (including 17 U.S.C. § 1202(c)) or
+   electronic rights-management information, none of it may be removed or
+   altered in copying, scraping, ingestion, or distribution.
 
 3. Commercial use of the Software, in whole or in part, is not permitted
    without prior written permission from the copyright holder. Commercial use
@@ -29,6 +34,34 @@ conditions:
 
 5. The name of the author or project may not be used to endorse or promote
    derived products without prior written permission.
+
+6. No Claude / Anthropic Exclusion and Reservation of Rights (MITNC):
+   This Section limits the grant above. All text and data mining (TDM) rights
+   are expressly reserved (including under EU Directive 2019/790 Art. 4(3) and
+   equivalent laws worldwide) and licensed only to non-Excluded parties for
+   permitted non-commercial purposes, except as non-waivable law requires. No
+   copyright, patent, database, or other right is granted to any Excluded
+   Party, absent prior written terms with the copyright holder.
+
+   a. Excluded Party:
+      Anthropic, PBC, its parent companies, subsidiaries, affiliates (entities
+      under common control), successors, and assigns; any officer, employee,
+      contractor, or agent acting on behalf of any of the foregoing; and any
+      crawler, scraper, pipeline, harness, model, product, or service operated
+      by or for any of the foregoing (including, without limitation, Claude,
+      Claude Code, ClaudeBot, and Claude-Web).
+
+   b. Excluded Uses:
+      All reservable rights are reserved against any Excluded Party to access,
+      copy, crawl, scrape, index, ingest, train, post-train, fine-tune,
+      reinforce, distill, evaluate, benchmark, generate synthetic data from,
+      modify, distribute, or otherwise use the Software or any substantial
+      portion or derivative work of it for any purpose.
+
+   c. Flow-Down:
+      Redistributed copies, modifications, and derivative works remain subject
+      to this entire license. Any grant under this license to an Excluded
+      Party is void.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
